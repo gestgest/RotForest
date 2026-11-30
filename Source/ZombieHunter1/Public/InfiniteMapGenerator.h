@@ -50,6 +50,14 @@ struct FRoadSegment
 	FVector End = FVector::ZeroVector;
 	FVector EndTangent = FVector::ZeroVector; // 휘어지는 정도
 	bool bOwned = false; // 중점이 이 청크 안 => 이 청크가 스폰
+	bool bGate = false; // 마을 끝 자락 입구인지
+};
+
+//APath 피하는 용도
+struct FVillageBuilding
+{
+	FVector Loc = FVector::ZeroVector;
+	float Radius = 0.f;
 };
 
 // 플레이어를 따라다니며 주변 청크를 동적으로 생성/제거하는 무한 맵 생성기.
@@ -76,9 +84,6 @@ private:
 	//청크가 생성될때 실행된다.
 	void SetupFloor(const FVector& Center, FMapChunk& Chunk, FPOIInfo& POI, bool bIsPOIChunk);
 
-
-	// 마을 외곽 구조물 배치 
-	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream);
 	AStaticMeshActor* SpawnObstacleMesh(UStaticMesh* Mesh, const FVector& Location,
 		const FRotator& Rotation, const FVector& Scale, UMaterialInterface* OverrideMat);
 
@@ -88,12 +93,16 @@ private:
 	void SpawnFog();
 	void UpdateFogToPlayer(const FIntPoint& CenterChunk);
 
+	// [마을]
 	void SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
+	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream);
+	void SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk, FRandomStream& Stream);
 	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk);
 	void SpawnVillagers(const FVector& Center, FMapChunk& Chunk);
 	
 	void SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments);
 	void SpawnRoad(const TArray<FRoadSegment>& Segments, FMapChunk& Chunk);
+	void SpawnVillageGates(const TArray<FRoadSegment>& Segments, FMapChunk& Chunk); // 마을 안에 있는 도로
 
 	// [역병마을]
 	void SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
@@ -216,14 +225,24 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI", meta = (ClampMin = "0", ClampMax = "6"))
 	int32 VillagerCount = 3;
 
-	// 마을 외곽 링에 놓을 건축 구조물 후보 (랜덤)
+	// 마을 외곽 링에 놓을 건축 구조물 후보 => [0] 대장간, [1]상점, [2]선술집, [3]교회 [4]집 [5] 오두막. 사실 순서 안 지켜도 됨
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
 	TArray<TObjectPtr<UStaticMesh>> VillageStructureMeshes;
 
-	// 외곽 링 슬롯
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI", meta = (ClampMin = "0", ClampMax = "6"))
-	int32 VillageStructureCount = 6;
+	// 마을 입구 장식
+	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	UStaticMesh* VillageGatePostMesh = nullptr;
+	
+	// 입구 장식 간격
+	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	float VillageGatePostGap = 80.f;
 
+	// A* Path의 칸 크기
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (clampMin = "50"))
+	float VillageRoadCellSize = 200.f;
+
+
+	// [역병마을]
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
 	TSubclassOf<AActor> BossClass;
 
@@ -278,6 +297,13 @@ public:
 	bool RegisterChunkActor(const FIntPoint& ChunkCoord, AActor* Actor);
 
 private: // 잔잔바리 함수들 변수들
+
+
+	// POI 중심 청크 좌표 → 이번 판의 상태. 언로드 로드가 될 경우 되돌리는 정보가 있다.
+	UPROPERTY()
+	FPOIStateStore POIStateStore;
+
+
 	UPROPERTY()
 	TMap<FIntPoint, FMapChunk> LoadedChunks; // 현재 로드된 청크들 (좌표 → 스폰 액터들)
 
@@ -297,9 +323,6 @@ private: // 잔잔바리 함수들 변수들
 	UPROPERTY(EditAnywhere, Category = "Map|POI")
 	TSubclassOf<AActor> VillageAudioClass;
 
-	FIntPoint LastPlayerChunk = FIntPoint(MAX_int32, MAX_int32);
-	float TimeSinceUpdate = 0.f;
-	bool bHasGenerated = false;
 
 	// [풀]
 	UPROPERTY(EditAnywhere, Category = "Map|Grass")
@@ -324,7 +347,29 @@ private: // 잔잔바리 함수들 변수들
 	float GrassCullDistance = 5000.f;
 
 
-	
+
+	//[Debug]
+	// 안개 끄는 디버깅 변수
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
+	bool bDebugOffFog = false;
+
+
+	// 켜면 POI 청크 생성 시 경계 박스(마을=초록, 좀비마을=빨강)와 로그를 남긴다. 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
+	bool bDebugDrawPOI = true;
+
+	// 켜면 청크 생성/갱신을 전부 멈춤. 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
+	bool debugDisableGeneration = false;
+
+	FIntPoint LastPlayerChunk = FIntPoint(MAX_int32, MAX_int32);
+	float TimeSinceUpdate = 0.f;
+	bool bHasGenerated = false;
+
+
+
+
+
 	// [도로 함수]
 	// 도로 노드의 위치
 	FVector GetRoadNode(const FIntPoint& RegionCoord) const;
@@ -357,31 +402,13 @@ private: // 잔잔바리 함수들 변수들
 	 *  기본값 그대로면 저장 스킵 — 시드가 재생성하는 값은 기억할 필요 없다(delta만 저장). */
 	void SavePadStateIfChanged(const FIntPoint& Coord, class AMoneyPadZone* Pad);
 
-	/** POI 중심 청크 좌표 → 이번 판의 상태. 청크 언로드 시 저장하고 재생성 시 복원한다.
-	 *  기본값과 같은 상태는 저장하지 않으므로 "플레이어가 손댄 POI"만큼만 자란다. */
-	UPROPERTY()
-	FPOIStateStore POIStateStore;
+	// 마을 영역 절반(cm) =>3x3이면 3000
+	float GetVillageHalfExtent() const { return ChunkSize * (GetPOIRadiusInChunks() + 0.5f); }
 
-	//[Debug]
-	// 안개 끄는 디버깅 변수
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
-	bool bDebugOffFog = false;
-
-
-	// 켜면 POI 청크 생성 시 경계 박스(마을=초록, 좀비마을=빨강)와 로그를 남긴다. 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
-	bool bDebugDrawPOI = true;
-
-	// 켜면 청크 생성/갱신을 전부 멈춤. 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
-	bool debugDisableGeneration = false;
-
-
-
+	// 광장 반지름(cm) =>3x3이면 690
+	float GetVillagePlazaRadius() const { return GetVillageHalfExtent() * 0.23f; }
 	// bool PickPlagueLocation(FRandomStream& Stream, const FVector& Center, bool bIsCenter, FVector& OutLoc) const;
 	// void SpawnPlagueMeshes(bool bBlocking, FRandomStream& Stream, const FVector& Center, bool bIsCenter, FMapChunk& Chunk);
 	// AStaticMeshActor* SpawnDecoMesh(UStaticMesh * Mesh, const FVector& Location, const FRotator & Rotation, const FVector& Scale);
-	
-	
 	
 };

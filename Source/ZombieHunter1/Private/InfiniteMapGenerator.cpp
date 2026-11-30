@@ -1,5 +1,7 @@
 ﻿#include "InfiniteMapGenerator.h"
 
+#include "Algo/Reverse.h"
+
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 
@@ -274,6 +276,7 @@ void AInfiniteMapGenerator::GenerateChunk(const FIntPoint& Coord)
 	TArray<FRoadSegment> RoadSegments;
 	GetRoadSegmentsInChunk(Coord, RoadSegments); //여기서 segments 위치 설정
 	SpawnRoad(RoadSegments, Chunk);
+	SpawnVillageGates(RoadSegments, Chunk);
 
 	SpawnObstacles(Stream, Chunk, Origin, bIsPOIChunk, RoadSegments);
 	if (!bIsPOIChunk)
@@ -352,6 +355,154 @@ void AInfiniteMapGenerator::SpawnObstacles(FRandomStream & Stream, FMapChunk & C
 //멤버 함수가 아니라서 "사용하는 지점보다 위"에 정의돼 있어야 함 (컴파일러는 위→아래 한 번만 읽음)
 namespace
 {
+	// P는 지나가야 할 점(앞 현재 뒤) => 마을, 역병마을
+	// T는 그 P1 P2의 비율
+
+	// P(T) = a + b·T + c·T² + d·T³
+	// 부드러운 곡선 방정식 
+	// ㄴ 점을 무조건 지나가야한다면 이거. 만약 곡선 조절에 신경쓰고싶다면 베지어 곡선
+	FVector CatmullRom(const FVector& P0, const FVector& P1, const FVector& P2, const FVector& P3, double T)
+	{
+		const double T2 = T * T;
+		const double T3 = T2 * T;
+		return 0.5 * ((2.0 * P1)
+			+ (P2 - P0) * T
+			+ (2.0 * P0 - 5.0 * P1 + 4.0 * P2 - P3) * T2
+			+ (3.0 * P1 - P0 - 3.0 * P2 + P3) * T3);
+	}
+
+
+
+	// goal까지의 거리 => 그러나 대각선 직진만 가능한 => 미래 예측
+	float RoadHeuristic(int32 Index, int32 N, int32 GoalX, int32 GoalY)
+	{
+		const int32 DX = FMath::Abs(Index % N - GoalX);
+		const int32 DY = FMath::Abs(Index / N - GoalY);
+		return FMath::Max(DX, DY) + 0.414f * FMath::Min(DX, DY);
+	}
+
+	// 우선순위 큐로 bfs 탐색 돌리는 느낌
+	struct FOpen
+	{
+		int32 Index;
+		float Dis; // 지금까지 비용 + 남은 거리 추정
+		bool operator < (const FOpen& Open) const
+		{
+			return this->Dis < Open.Dis;
+		}
+	};
+
+
+	//A* Path == 미래 예측형 bfs
+	bool FindGridPath(int32 N, const TArray<float>& Cost, const TArray<bool>& Blocked,
+		const TArray<bool>& OnRoad, int32 Start, int32 Goal, TArray<int32>& OutPath)
+	{
+		OutPath.Reset();
+
+		// 목적지 위치			
+		const int32 GoalX = Goal % N;
+		const int32 GoalY = Goal / N;
+		
+		// 2차 배열인 척 하는 1차 배열
+		TArray<float> Graph; // start에서 실제 비용
+		Graph.Init(TNumericLimits<float>::Max(), N * N);
+
+		TArray<int32> Parent; // 어느 칸에서 왔는지
+		Parent.Init(INDEX_NONE, N* N);
+
+		TArray<bool> IsVisited;
+		IsVisited.Init(false, N * N);
+
+		TArray<FOpen> OpenQueue;
+		// 시작점 세팅
+		Graph[Start] = 0.f;
+		OpenQueue.HeapPush(FOpen{ Start, RoadHeuristic(Start, N, GoalX, GoalY) });
+
+		// 우 좌 하 상 오른쪽아래 오른쪽위 왼쪽아래 왼쪽위
+		static const int32 DirX[8] = { 1, -1, 0, 0, 1, 1, -1, -1 };
+		static const int32 DirY[8] = { 0, 0, 1, -1, 1, -1, 1, -1 };
+
+		int Found = INDEX_NONE; // -1
+
+		while (OpenQueue.Num() > 0)
+		{
+			FOpen Current;
+			OpenQueue.HeapPop(Current);
+
+			// 방문했다면
+			if (IsVisited[Current.Index])
+			{
+				continue;
+			}
+			// 값은 이미 처리
+			IsVisited[Current.Index] = true;
+
+			// 도착한 경우. 또는 미리 깐 도로 합류 
+			// ㄴ 이 함수는 여러번 호출된다. OnRoad는 전 함수에서 물려받은 유산느낌
+			if (Goal == Graph[Current.Index] || OnRoad[Current.Index])
+			{
+				Found = Current.Index;
+				break;
+			}
+
+			const int32 X = Current.Index % N;
+			const int32 Y = Current.Index / N;
+
+			// 우 좌 하 상 오른쪽아래 오른쪽위 왼쪽아래 왼쪽위
+			for (int32 i = 0; i < 8; i++)
+			{
+				const int32 NewX = X + DirX[i];
+				const int32 NewY = Y + DirY[i];
+
+				// 서쪽 or 동쪽에 갈 곳이 없음
+				// 북쪽 or 남쪽에 갈 곳이 없음
+				if (X < 0 || X >= N || Y < 0 || Y >= N)
+				{
+					continue;
+				}
+
+				const int32 Next_Index = NewY * N + NewX;
+
+				// 건물에 막혔는지 또는 방문했는지
+				if (Blocked[Next_Index] || IsVisited[Next_Index])
+				{
+					continue;
+				}
+
+				// 대각선이 가능한지
+				const bool bCanDiagonal = (i >= 4);
+				if (bCanDiagonal && (Blocked[Y * N + NewX] || Blocked[NewY * N + X]))
+				{
+					continue;
+				}
+
+				//  Cost[Next_Index]는 구불길을 위한 랜덤값
+				const float NewCost = Graph[Current.Index] + Cost[Next_Index] * (bCanDiagonal ? 1.414f : 1.0f);
+
+				// bfs와 A*Path와 다른점. 여기에 값 결정하고 queue에 넣는다.
+				if (Graph[Next_Index] > NewCost)
+				{
+					Graph[Next_Index] = NewCost;
+					Parent[Next_Index] = Current.Index;
+					OpenQueue.HeapPush(FOpen{ Next_Index, NewCost + RoadHeuristic(Next_Index, N, GoalX, GoalY)});
+				}
+			}
+		}
+
+		if (Found == INDEX_NONE)
+		{
+			return false;
+		}
+
+		// Parent를 이용한 경로 추적
+		for (int32 i = Found; i != INDEX_NONE; i = Parent[i])
+		{
+			OutPath.Add(i);
+		}
+		Algo::Reverse(OutPath); // 경로를 저장
+		return true;
+	}
+
 	// 음수에서도 내림으로 떨어지는 정수 나눗셈 (C++ 기본 나눗셈은 0 방향 절삭이라 -1/8 = 0이 됨)
 	int32 FloorDiv(int32 A, int32 B)
 	{
@@ -361,6 +512,18 @@ namespace
 			--Q;
 		}
 		return Q;
+	}
+
+	int32 ToIndex(const FVector& P, const FVector& Origin, int32 N, double Cell)
+	{
+		const int32 X = FMath::Clamp(FMath::FloorToInt((P.X - Origin.X) / Cell), 0, N - 1);
+		const int32 Y = FMath::Clamp(FMath::FloorToInt((P.Y - Origin.Y) / Cell), 0, N - 1);
+		return Y * N + X;
+	}
+	// 칸 번호를 월드 좌표로
+	FVector ToWorld(int32 Index, const FVector& Origin, int32 N, double Cell)
+	{
+		return FVector(Origin.X + (Index % N + 0.5) * Cell, Origin.Y + (Index / N + 0.5) * Cell, 0.0);
 	}
 }
 
@@ -637,6 +800,96 @@ void AInfiniteMapGenerator::SpawnVillageStructures(const FVector& Center, FMapCh
 	}
 }
 
+// 마을 안 도로 생성 함수
+void AInfiniteMapGenerator::SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk, FRandomStream& Stream)
+{
+	// 입구만?
+	const int32 RadiusChunk = GetPOIRadiusInChunks();
+	TArray<FVector> Gates;
+	
+	for (int32 i = -RadiusChunk; i <= RadiusChunk; i++)
+	{
+		for (int32 j = -RadiusChunk; j <= RadiusChunk; j++)
+		{
+			TArray<FRoadSegment> Segments;
+			GetRoadSegmentsInChunk(POI.CenterChunk + FIntPoint(j, i), Segments);
+
+			// A* start 후보 찾기
+			for (const FRoadSegment& Segment : Segments)
+			{
+				// 입구 게이트가 아니라면
+				if (!Segment.bGate)
+				{
+					continue;
+				}
+
+				FPOIInfo StartPOI, EndPOI;
+
+				// 청크 안에 있고 정말 만약 End가 마을, 
+				const bool bStartIn = GetPOIAtChunk(WorldToChunk(Segment.Start), StartPOI) && StartPOI.CenterChunk == POI.CenterChunk;
+				const bool bEndIn = GetPOIAtChunk(WorldToChunk(Segment.End), EndPOI) && EndPOI.CenterChunk == POI.CenterChunk;
+
+				// 만약 아니라면
+				if (bStartIn == bEndIn)
+				{
+					continue;
+				}
+				const FVector Inner = bStartIn ? Segment.Start : Segment.End; // 안에 있는 segment의 정보
+				
+				bool bDuplicate = false;
+				// 혹시 중첩되는 게 있는지
+				for (const FVector& Gate : Gates)
+				{
+					// 거리가 1cm 미만이면 같은 점
+					if (FVector::DistSquared2D(Gate, Inner) < 1.0)
+					{
+						bDuplicate = true;
+						break;
+					}
+				}
+
+				if (!bDuplicate)
+				{
+					Gates.Add(Inner);
+				}
+			}
+		}
+	}
+	if (Gates.Num() == 0)
+	{
+		return;
+	}
+	
+	// A* 바둑판 만들기
+	const double Half = GetVillageHalfExtent();
+	const double Cell = FMath::Max(50.0, static_cast<double>(VillageRoadCellSize));
+	const int32 N = FMath::CeilToInt(2.0 * Half / Cell);
+	const FVector Origin = Center - FVector(Half, Half, 0.0); //왼쪽 아래
+	
+	TArray<bool> Blocked;
+	Blocked.Init(false, N * N);
+
+	for (int32 i = 0; i < N * N; i++)
+	{
+		const FVector P = ToWorld(i, Origin, N, Cell);
+
+		// 빌딩들 
+		for (const FVillageBuilding& Building : Buildings)
+		{
+			// 칸에 빌딩이 있다면 (단 너무 가장자리에 빌딩이 있는 경우는 무시
+			if (FVector::Dist2D(P, Building.Loc) < Building.Radius + RoadWidth * 0.5)
+			{
+				Blocked[i] = true;
+				break;
+			}
+		}
+	}
+
+	// todo
+
+
+
+}
 
 void AInfiniteMapGenerator::SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments)
 {
@@ -827,43 +1080,41 @@ void AInfiniteMapGenerator::SpawnRoad(const TArray<FRoadSegment>& Segments, FMap
 	Chunk.SpawnedActors.Add(RoadActor);
 }
 
-
-
-// 발판 상태를 POIStates에 저장 (청크가 죽는 유일한 출구인 UnloadChunk에서 호출).
-// 기본값(CDO)과 같으면 저장하지 않는다 — 시드가 어차피 그대로 재생성하는 값이라 기억할 필요 없음.
-// 덕분에 저장소는 탐색량이 아니라 "플레이어가 실제로 손댄 발판 수"만큼만 자란다.
-void AInfiniteMapGenerator::SavePadStateIfChanged(const FIntPoint& Coord, AMoneyPadZone* Pad)
+// 마을 입구 장식물 생성
+void AInfiniteMapGenerator::SpawnVillageGates(const TArray<FRoadSegment> & Segments, FMapChunk& Chunk)
 {
-	if (!IsValid(Pad))
+	if (!VillageGatePostMesh)
 	{
 		return;
 	}
 
-	const AMoneyPadZone* Defaults = Pad->GetClass()->GetDefaultObject<AMoneyPadZone>();
-
-
-	//만약 안 바뀌었으면 그냥 무시.
-	const bool bIsDefault =
-		Pad->GetFilledAmount() == Defaults->GetFilledAmount() &&
-		Pad->GetRequiredAmount() == Defaults->GetRequiredAmount() &&
-		Pad->IsConsumed() == Defaults->IsConsumed();
-
-	FVillageState Existing;
-	// 기본값이고 기존 저장분도 없으면 스킵. (기존 엔트리가 있으면 갱신해서 낡은 값이 남지 않게 한다)
-	if (bIsDefault && !POIStateStore.TryGetPad(Coord, Existing))
+	for (const FRoadSegment& Seg : Segments)
 	{
-		return;
+		if (!Seg.bGate || !Seg.bOwned)
+		{
+			continue;
+		}
+
+		// 도로 기울기
+		const FVector Dir = (Seg.End - Seg.Start).GetSafeNormal2D();
+		const FVector Side(-Dir.Y, Dir.X, 0.0); // 직각
+		const FVector Mid((Seg.Start.X + Seg.End.X) * 0.5, (Seg.Start.Y + Seg.End.Y) * 0.5, 0.0f);
+
+		const float Offset = RoadWidth * 0.5f + VillageGatePostGap;
+		const FRotator Rotator(0.f, Dir.Rotation().Yaw, 0.f);
+
+		for (const float Sign : {1.f, -1.f})
+		{
+			const FVector Loc = Mid + Side * (Offset * Sign);
+
+			if (AStaticMeshActor* Post = SpawnObstacleMesh(VillageGatePostMesh, Loc, Rotator, FVector::OneVector, nullptr))
+			{
+				Chunk.SpawnedActors.Add(Post);
+			}
+		}
 	}
-
-
-	//todo POIStateStore.SavePad ...?
-	// 발판 세 필드만 덮어쓴다 — 같은 엔트리에 들어있는 bBossKilled는 건드리지 않는다.
-	// (마을과 좀비마을은 서로 다른 중심 청크라 실제로 섞일 일은 없지만, 그래도 남의 필드는 안 만진다)
-	POIStateStore.SavePad(Coord, Pad->GetFilledAmount(), Pad->GetRequiredAmount(), Pad->IsConsumed());
-
-	UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Filled %d / Required %d"),
-		Coord.X, Coord.Y, Pad->GetFilledAmount(), Pad->GetRequiredAmount());
 }
+
 
 // 보스 처치 기록 — 보스가 죽는 순간 자기 소속 마을 좌표를 들고 여기로 온다.
 void AInfiniteMapGenerator::MarkBossKilled(const FIntPoint& CenterChunk)
@@ -1040,8 +1291,6 @@ void AInfiniteMapGenerator::SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, 
 // 소품 생성
 void AInfiniteMapGenerator::SpawnPlagueVillageObjects(const FVector& Center, FMapChunk & Chunk, FRandomStream & Stream, bool bIsCenter)
 {
-
-
 	// 작은, 큰 소품
 	// SpawnPlagueMeshes(false, Stream, Center, bIsCenter, Chunk); 
 	// SpawnPlagueMeshes(true, Stream, Center, bIsCenter, Chunk);
@@ -1278,26 +1527,6 @@ void AInfiniteMapGenerator::SpawnPlagueCandle(const FVector& Center, FMapChunk& 
 	}
 }
 
-// 맴버변수 없으면 그냥 이렇게
-namespace
-{
-	// P는 지나가야 할 점(앞 현재 뒤) => 마을, 역병마을
-	// T는 그 P1 P2의 비율
-
-	// P(T) = a + b·T + c·T² + d·T³
-	// 부드러운 곡선 방정식 
-	// ㄴ 점을 무조건 지나가야한다면 이거. 만약 곡선 조절에 신경쓰고싶다면 베지어 곡선
-	FVector CatmullRom(const FVector& P0, const FVector& P1, const FVector& P2, const FVector& P3, double T)
-	{
-		const double T2 = T * T;
-		const double T3 = T2 * T;
-		return 0.5 * ((2.0 * P1)
-			+ (P2 - P0) * T
-			+ (2.0 * P0 - 5.0 * P1 + 4.0 * P2 - P3) * T2
-			+ (3.0 * P1 - P0 - 3.0 * P2 + P3) * T3);
-	}
-}
-
 // 도로가 모이는 지점(교차로)을 반환
 FVector AInfiniteMapGenerator::GetRoadNode(const FIntPoint& RegionCoord) const
 {
@@ -1441,12 +1670,28 @@ void AInfiniteMapGenerator::GetRoadSegmentsInChunk(const FIntPoint & Coord, TArr
 						continue;
 					}
 					
-					// 오브젝트걸리면 도로 X
+					// 오브젝트걸리면 도로 X, 역병마을 X, 마을은 가능
 					const FIntPoint MidChunk = WorldToChunk(Mid);
-					FPOIInfo Unused;
-					if (GetPOIAtChunk(MidChunk, Unused))
+					FPOIInfo MidPOI;
+					if (GetPOIAtChunk(MidChunk, MidPOI))
 					{
-						continue;
+						if (MidPOI.Type != EPOIType::Village)
+						{
+							continue;
+						}
+
+						// 마을이라면
+
+						const FVector POICenter(
+							(MidPOI.CenterChunk.X + 0.5) * ChunkSize,
+							(MidPOI.CenterChunk.Y + 0.5) * ChunkSize,
+							0.0);
+
+						// 광장 안에 있다면 도로X
+						if (FVector::Dist2D(POICenter, Mid) < GetVillagePlazaRadius())
+						{
+							continue;
+						}
 					}
 
 					const FVector& Prev = Points[FMath::Max(i - 1, 0)];
@@ -1458,9 +1703,55 @@ void AInfiniteMapGenerator::GetRoadSegmentsInChunk(const FIntPoint & Coord, TArr
 					Seg.StartTangent = (P1 - Prev) * (i > 0 ? 0.5 : 1.0);
 					Seg.EndTangent = (Next - P0) * (i + 2 < Points.Num() ? 0.5 : 1.0);
 					Seg.bOwned = (MidChunk == Coord);
+
+					FPOIInfo POI_00, POI_01;
+
+					const bool bPO_Village = GetPOIAtChunk(WorldToChunk(P0), POI_00) && POI_00.Type == EPOIType::Village;
+					const bool bP1_Village = GetPOIAtChunk(WorldToChunk(P1), POI_01) && POI_01.Type == EPOIType::Village;
+
+					Seg.bGate = (bPO_Village != bP1_Village);
+
 					OutSegments.Add(Seg);
 				}
 			}
 		}
 	}
+}
+
+
+
+// 발판 상태를 POIStates에 저장 (청크가 죽는 유일한 출구인 UnloadChunk에서 호출).
+// 기본값(CDO)과 같으면 저장하지 않는다 — 시드가 어차피 그대로 재생성하는 값이라 기억할 필요 없음.
+// 덕분에 저장소는 탐색량이 아니라 "플레이어가 실제로 손댄 발판 수"만큼만 자란다.
+void AInfiniteMapGenerator::SavePadStateIfChanged(const FIntPoint& Coord, AMoneyPadZone* Pad)
+{
+	if (!IsValid(Pad))
+	{
+		return;
+	}
+
+	const AMoneyPadZone* Defaults = Pad->GetClass()->GetDefaultObject<AMoneyPadZone>();
+
+
+	//만약 안 바뀌었으면 그냥 무시.
+	const bool bIsDefault =
+		Pad->GetFilledAmount() == Defaults->GetFilledAmount() &&
+		Pad->GetRequiredAmount() == Defaults->GetRequiredAmount() &&
+		Pad->IsConsumed() == Defaults->IsConsumed();
+
+	FVillageState Existing;
+	// 기본값이고 기존 저장분도 없으면 스킵. (기존 엔트리가 있으면 갱신해서 낡은 값이 남지 않게 한다)
+	if (bIsDefault && !POIStateStore.TryGetPad(Coord, Existing))
+	{
+		return;
+	}
+
+
+	//todo POIStateStore.SavePad ...?
+	// 발판 세 필드만 덮어쓴다 — 같은 엔트리에 들어있는 bBossKilled는 건드리지 않는다.
+	// (마을과 좀비마을은 서로 다른 중심 청크라 실제로 섞일 일은 없지만, 그래도 남의 필드는 안 만진다)
+	POIStateStore.SavePad(Coord, Pad->GetFilledAmount(), Pad->GetRequiredAmount(), Pad->IsConsumed());
+
+	UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Filled %d / Required %d"),
+		Coord.X, Coord.Y, Pad->GetFilledAmount(), Pad->GetRequiredAmount());
 }
