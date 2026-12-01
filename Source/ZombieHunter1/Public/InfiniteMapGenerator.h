@@ -96,9 +96,10 @@ private:
 	// [마을]
 	void SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
 	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, TArray<FVillageBuilding>& OutBuildings);
-	void SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk, FRandomStream& Stream);
+	void SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk);
 	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk);
 	void SpawnVillagers(const FVector& Center, FMapChunk& Chunk);
+	// void SpawnStructureNpc(int32 MeshIndex, const FVector& StructureLoc, float StructureRadius, float FrontYaw, FMapChunk& Chunk);
 	
 	void SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments);
 	void SpawnRoad(const TArray<FRoadSegment>& Segments, FMapChunk& Chunk);

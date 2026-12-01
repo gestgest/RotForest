@@ -422,7 +422,7 @@ namespace
 		static const int32 DirX[8] = { 1, -1, 0, 0, 1, 1, -1, -1 };
 		static const int32 DirY[8] = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
-		int Found = INDEX_NONE; // -1
+		int32 Found = INDEX_NONE; // -1
 
 		while (OpenQueue.Num() > 0)
 		{
@@ -439,7 +439,7 @@ namespace
 
 			// 도착한 경우. 또는 미리 깐 도로 합류 
 			// ㄴ 이 함수는 여러번 호출된다. OnRoad는 전 함수에서 물려받은 유산느낌
-			if (Goal == Graph[Current.Index] || OnRoad[Current.Index])
+			if (Goal == Current.Index || OnRoad[Current.Index])
 			{
 				Found = Current.Index;
 				break;
@@ -456,7 +456,7 @@ namespace
 
 				// 서쪽 or 동쪽에 갈 곳이 없음
 				// 북쪽 or 남쪽에 갈 곳이 없음
-				if (X < 0 || X >= N || Y < 0 || Y >= N)
+				if (NewX < 0 || NewX >= N || NewY < 0 || NewY >= N)
 				{
 					continue;
 				}
@@ -477,7 +477,7 @@ namespace
 				}
 
 				//  Cost[Next_Index]는 구불길을 위한 랜덤값
-				const float NewCost = Graph[Current.Index] + Cost[Next_Index] * (bCanDiagonal ? 1.414f : 1.0f);
+				const float NewCost = Graph[Current.Index] + (bCanDiagonal ? 1.414f : 1.0f);
 
 				// bfs와 A*Path와 다른점. 여기에 값 결정하고 queue에 넣는다.
 				if (Graph[Next_Index] > NewCost)
@@ -667,8 +667,7 @@ void AInfiniteMapGenerator::SetupVillage(bool bIsPOIChunk, FPOIInfo & POI, const
 		
 		TArray<FVillageBuilding> Buildings;
 		SpawnVillageStructures(Center, Chunk, Buildings);
-
-
+		SpawnVillageRoads(POI, Center, Buildings, Chunk);
 
 		// 사운드
 		if (AActor* Audio = SpawnDecoActor(VillageAudioClass, Center, FRotator::ZeroRotator))
@@ -757,6 +756,10 @@ void AInfiniteMapGenerator::SpawnVillagers(const FVector& Center, FMapChunk& Chu
 	}
 }
 
+//void AInfiniteMapGenerator::SpawnStructureNpc(int32 MeshIndex, const FVector& StructureLoc, float StructureRadius, float FrontYaw, FMapChunk& Chunk)
+//{
+//}
+
 // 마을 외곽 링(반경 2400 — 영역 절반 3000 안쪽)에 구조물 6개.
 // 스폰존이 있는 북쪽(0°)과 그 반대쪽 남쪽(180°)은 비워서 마을 안팎으로 길이 뚫린 것처럼 보이게 한다.
 // 좌표는 경비병/주민처럼 고정 슬롯 — 슬롯당 메시 선택/스케일만 청크 시드로 살짝 흔든다(재생성해도 같은 그림).
@@ -811,12 +814,12 @@ void AInfiniteMapGenerator::SpawnVillageStructures(const FVector& Center, FMapCh
 		}
 
 		OutBuildings.Add({ Loc, RoadRadius }); 
-		SpawnStructureNpc()
+		// SpawnStructureNpc(Slot.MeshIndex, Loc, FrontRadius, Slot.Yaw, Chunk);
 	}
 }
 
 // 마을 안 도로 생성 함수
-void AInfiniteMapGenerator::SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk, FRandomStream& Stream)
+void AInfiniteMapGenerator::SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk)
 {
 	// 입구만?
 	const int32 RadiusChunk = GetPOIRadiusInChunks();
@@ -900,12 +903,6 @@ void AInfiniteMapGenerator::SpawnVillageRoads(const FPOIInfo& POI, const FVector
 		}
 	}
 
-	// 칸 비용
-	const uint32 Hash = HashCombine(GetTypeHash(POI.CenterChunk),
-		HashCombine(static_cast<uint32>(GlobalSeed), 0x7A11E6u));
-	FRandomStream Stream(static_cast<int32>(Hash));
-	const FVector2D NoiseOffset(Stream.FRandRange(0.f, 1000.f), Stream.FRandRange(0.f, 1000.f));
-
 	// [경로] : 경로 하기전 세팅
 	const int32 Goal = ToIndex(Center, Origin, N, Cell);
 	const double PlazaRadius = GetVillagePlazaRadius();
@@ -956,19 +953,23 @@ void AInfiniteMapGenerator::SpawnVillageRoads(const FPOIInfo& POI, const FVector
 
 		// 살짝 띄움. 도로마다 높이를 다르게 해서 한쪽만 보이도록
 		const double LiftZ = FloorThickness * 0.5 + 2.0 + (i % 8) * 0.4;
+		for (FVector& P : Points)
+		{
+			P.Z = LiftZ;
+		}
 
 		for (int32 j = 0; j < Points.Num() - 1; j++)
 		{
 			// prev, 현재, j + 1, next
 			// 여기서 prev와 j + 1 start 탄젠트
 			// 현재와 next는 end 탄젠트
-			const FVector& Prev = Points[FMath::Max(i - 1, 0)];
-			const FVector& Next = Points[FMath::Min(i + 2, Points.Num() - 1)];
+			const FVector& Prev = Points[FMath::Max(j - 1, 0)];
+			const FVector& Next = Points[FMath::Min(j + 2, Points.Num() - 1)];
 
 			FRoadSegment Segment;
 			Segment.Start = Points[j];
 			Segment.End = Points[j + 1];
-			Segment.StartTangent = (Points[j + 1] - Prev) * (j == 0 ? 0.5 : 1.0); // (전 값 + 후 값) / 2
+			Segment.StartTangent = (Points[j + 1] - Prev) * (j != 0 ? 0.5 : 1.0); // (전 값 + 후 값) / 2
 			Segment.EndTangent = (Next - Points[j]) * (j + 2 < Points.Num() ? 0.5 : 1.0); // 
 
 			Segment.bOwned = true;
@@ -1757,29 +1758,18 @@ void AInfiniteMapGenerator::GetRoadSegmentsInChunk(const FIntPoint & Coord, TArr
 					{
 						continue;
 					}
-					
-					// 오브젝트걸리면 도로 X, 역병마을 X, 마을은 가능
+
+					// 입구 = 한쪽 끝만 마을 안
+					FPOIInfo POI_00, POI_01;
+					const bool bPO_Village = GetPOIAtChunk(WorldToChunk(P0), POI_00) && POI_00.Type == EPOIType::Village;
+					const bool bP1_Village = GetPOIAtChunk(WorldToChunk(P1), POI_01) && POI_01.Type == EPOIType::Village;
+
+					// POI 안은 입구 조각만 남긴다 => 마을 안쪽은 SpawnVillageRoads가 깐다
 					const FIntPoint MidChunk = WorldToChunk(Mid);
 					FPOIInfo MidPOI;
-					if (GetPOIAtChunk(MidChunk, MidPOI))
+					if (GetPOIAtChunk(MidChunk, MidPOI) && bPO_Village == bP1_Village)
 					{
-						if (MidPOI.Type != EPOIType::Village)
-						{
-							continue;
-						}
-
-						// 마을이라면
-
-						const FVector POICenter(
-							(MidPOI.CenterChunk.X + 0.5) * ChunkSize,
-							(MidPOI.CenterChunk.Y + 0.5) * ChunkSize,
-							0.0);
-
-						// 광장 안에 있다면 도로X
-						if (FVector::Dist2D(POICenter, Mid) < GetVillagePlazaRadius())
-						{
-							continue;
-						}
+						continue;
 					}
 
 					const FVector& Prev = Points[FMath::Max(i - 1, 0)];
@@ -1791,12 +1781,6 @@ void AInfiniteMapGenerator::GetRoadSegmentsInChunk(const FIntPoint & Coord, TArr
 					Seg.StartTangent = (P1 - Prev) * (i > 0 ? 0.5 : 1.0);
 					Seg.EndTangent = (Next - P0) * (i + 2 < Points.Num() ? 0.5 : 1.0);
 					Seg.bOwned = (MidChunk == Coord);
-
-					FPOIInfo POI_00, POI_01;
-
-					const bool bPO_Village = GetPOIAtChunk(WorldToChunk(P0), POI_00) && POI_00.Type == EPOIType::Village;
-					const bool bP1_Village = GetPOIAtChunk(WorldToChunk(P1), POI_01) && POI_01.Type == EPOIType::Village;
-
 					Seg.bGate = (bPO_Village != bP1_Village);
 
 					OutSegments.Add(Seg);
