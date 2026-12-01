@@ -46,7 +46,7 @@ struct FPOIInfo
 struct FRoadSegment 
 {
 	FVector Start = FVector::ZeroVector;
-	FVector StartTangent = FVector::ZeroVector; // 휘어지는 정도
+	FVector StartTangent = FVector::ZeroVector; // 휘어지는 정도 => 적으면 직선, 중간은 곡선, 많으면 직각느낌
 	FVector End = FVector::ZeroVector;
 	FVector EndTangent = FVector::ZeroVector; // 휘어지는 정도
 	bool bOwned = false; // 중점이 이 청크 안 => 이 청크가 스폰
@@ -95,7 +95,7 @@ private:
 
 	// [마을]
 	void SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
-	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream);
+	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, TArray<FVillageBuilding>& OutBuildings);
 	void SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk, FRandomStream& Stream);
 	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk);
 	void SpawnVillagers(const FVector& Center, FMapChunk& Chunk);

@@ -394,7 +394,7 @@ namespace
 
 
 	//A* Path == 미래 예측형 bfs
-	bool FindGridPath(int32 N, const TArray<float>& Cost, const TArray<bool>& Blocked,
+	bool FindGridPath(int32 N, const TArray<bool>& Blocked,
 		const TArray<bool>& OnRoad, int32 Start, int32 Goal, TArray<int32>& OutPath)
 	{
 		OutPath.Reset();
@@ -660,9 +660,15 @@ void AInfiniteMapGenerator::SetupVillage(bool bIsPOIChunk, FPOIInfo & POI, const
 			}
 		}
 
+
+		// 핵심 생성 함수들
 		SpawnVillageGuards(Center, Chunk);
 		SpawnVillagers(Center, Chunk);
-		SpawnVillageStructures(Center, Chunk, Stream);
+		
+		TArray<FVillageBuilding> Buildings;
+		SpawnVillageStructures(Center, Chunk, Buildings);
+
+
 
 		// 사운드
 		if (AActor* Audio = SpawnDecoActor(VillageAudioClass, Center, FRotator::ZeroRotator))
@@ -754,49 +760,58 @@ void AInfiniteMapGenerator::SpawnVillagers(const FVector& Center, FMapChunk& Chu
 // 마을 외곽 링(반경 2400 — 영역 절반 3000 안쪽)에 구조물 6개.
 // 스폰존이 있는 북쪽(0°)과 그 반대쪽 남쪽(180°)은 비워서 마을 안팎으로 길이 뚫린 것처럼 보이게 한다.
 // 좌표는 경비병/주민처럼 고정 슬롯 — 슬롯당 메시 선택/스케일만 청크 시드로 살짝 흔든다(재생성해도 같은 그림).
-void AInfiniteMapGenerator::SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream)
+void AInfiniteMapGenerator::SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, TArray<FVillageBuilding>& OutBuildings)
 {
-	if (VillageStructureMeshes.Num() == 0 || VillageStructureCount <= 0)
-	{
-		return;
-	}
+	OutBuildings.Reset();
 
-	struct FStructureSlot
+	struct FVillageSlot
 	{
-		FVector2D Pos;
-		float FacingYaw; // 중심(발판)을 바라보는 방향
+		int32 MeshIndex;
+		FVector2D Pos; // 광장으로부터 퍼센트 단위
+		float Yaw;
 	};
-	static const FStructureSlot Slots[6] = {
-		{ FVector2D(1697.f,  1697.f), 225.f },
-		{ FVector2D(2400.f,     0.f), 180.f },
-		{ FVector2D(1697.f, -1697.f), 135.f },
-		{ FVector2D(-1697.f,-1697.f),  45.f },
-		{ FVector2D(-2400.f,    0.f),   0.f },
-		{ FVector2D(-1697.f, 1697.f), 315.f },
+	static const FVillageSlot Slots[] = {
+		{ 2, FVector2D(0.62f, -0.55f), 180.f }, // 선술집
+		{ 4, FVector2D(0.62f,  0.00f), 180.f }, // 집
+		{ 3, FVector2D(0.62f,  0.55f), 180.f }, // 교회
+		{ 0, FVector2D(0.00f, -0.62f),  90.f }, // 대장간
+		{ 1, FVector2D(0.00f,  0.62f), -90.f }, // 상점
+		{ 5, FVector2D(-0.65f, -0.60f),   0.f }, // 오두막
+		{ 5, FVector2D(-0.65f,  0.60f),   0.f }, // 오두막
 	};
 
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	Params.Owner = this;
+	constexpr float MeshFrontYaw = 0.f; // 메시 정면이 +X면 0 =>광장을 등지면 180
 
-	const int32 Count = FMath::Min(VillageStructureCount, 6);
-	for (int32 i = 0; i < Count; ++i)
+	const float Half = GetVillageHalfExtent(); // 퍼센트 단위의 cm
+
+	for (const FVillageSlot& Slot : Slots)
 	{
-		const FStructureSlot& Slot = Slots[i];
-		UStaticMesh* Mesh = VillageStructureMeshes[Stream.RandRange(0, VillageStructureMeshes.Num() - 1)];
+		if (!VillageStructureMeshes.IsValidIndex(Slot.MeshIndex))
+		{
+			continue;
+		}
+		UStaticMesh* Mesh = VillageStructureMeshes[Slot.MeshIndex];
+
 		if (!Mesh)
 		{
 			continue;
 		}
 
-		const float Scale = Stream.FRandRange(0.9f, 1.1f);
-		// 건축 프롭은 보통 피벗이 바닥(밑동)에 있다고 가정 — 장애물(나무)과 같은 전제, Z 오프셋 없이 그대로 지면에 심는다
-		const FVector Loc = Center + FVector(Slot.Pos.X, Slot.Pos.Y, 0.f);
+		const FVector Extent = Mesh->GetBounds().BoxExtent; // 건물 크기 (절반)
+		const float FrontRadius = static_cast<float>(FMath::Max(Extent.X, Extent.Y));
+		const float RoadRadius = static_cast<float>(FVector2D(Extent.X, Extent.Y).Size()); // 가운데에서 꼭지점 거리
 
-		if (AStaticMeshActor* Structure = SpawnObstacleMesh(Mesh, Loc, FRotator(0.f, Slot.FacingYaw, 0.f), FVector(Scale), nullptr))
+		// 광장 위치 => 월드 위치
+		const FVector Loc = Center + FVector(Slot.Pos.X * Half, Slot.Pos.Y * Half, 0.0);
+
+		const FRotator Rotator(0.f, Slot.Yaw + MeshFrontYaw, 0.f); //?
+		if (AStaticMeshActor* Structure = SpawnObstacleMesh(Mesh, Loc, Rotator, FVector::OneVector, nullptr))
 		{
 			Chunk.SpawnedActors.Add(Structure);
 		}
+
+		OutBuildings.Add({ Loc, RoadRadius }); 
+		SpawnStructureNpc()
 	}
 }
 
@@ -885,10 +900,83 @@ void AInfiniteMapGenerator::SpawnVillageRoads(const FPOIInfo& POI, const FVector
 		}
 	}
 
-	// todo
+	// 칸 비용
+	const uint32 Hash = HashCombine(GetTypeHash(POI.CenterChunk),
+		HashCombine(static_cast<uint32>(GlobalSeed), 0x7A11E6u));
+	FRandomStream Stream(static_cast<int32>(Hash));
+	const FVector2D NoiseOffset(Stream.FRandRange(0.f, 1000.f), Stream.FRandRange(0.f, 1000.f));
 
+	// [경로] : 경로 하기전 세팅
+	const int32 Goal = ToIndex(Center, Origin, N, Cell);
+	const double PlazaRadius = GetVillagePlazaRadius();
+	const int32 Stride = FMath::Max(1, FMath::RoundToInt(RoadSegmentLength / Cell)); // 점 간격
 
+	TArray<bool> OnRoad;
+	OnRoad.Init(false, N * N);
+	TArray<FRoadSegment> Segments;
+	TArray<int32> Path;
 
+	for (int32 i = 0; i < Gates.Num(); i++)
+	{
+		const int32 Start = ToIndex(Gates[i], Origin, N, Cell);
+		Blocked[Start] = false;
+		// A* 로 길찾기
+		if (!FindGridPath(N, Blocked, OnRoad, Start, Goal, Path))
+		{
+			// 길 못찾았다면
+			continue;
+		}
+		TArray<FVector> Points;
+		Points.Add(Gates[i]);
+		
+		for (int32 j = 1; j < Path.Num(); j++)
+		{
+			// stride 칸만 점으로 쓰고 나머지는 건너뛴다. => 도로의 점
+			if (j % Stride != 0 && j != Path.Num() - 1)
+			{
+				continue;
+			}
+			const FVector P = ToWorld(Path[j], Origin, N, Cell);
+
+			// 광장 안이면
+			if (FVector::Dist2D(P, Center) < PlazaRadius)
+			{
+				// 광장 안 점이 아닌 그 광장바깥 아웃라인 쪽으로
+				Points.Add(Center + (Points.Last() - Center).GetSafeNormal2D() * PlazaRadius);
+				break;
+			}
+			Points.Add(P);
+		}
+
+		// path
+		for (const int32 Index : Path)
+		{
+			OnRoad[Index] = true;
+		}
+
+		// 살짝 띄움. 도로마다 높이를 다르게 해서 한쪽만 보이도록
+		const double LiftZ = FloorThickness * 0.5 + 2.0 + (i % 8) * 0.4;
+
+		for (int32 j = 0; j < Points.Num() - 1; j++)
+		{
+			// prev, 현재, j + 1, next
+			// 여기서 prev와 j + 1 start 탄젠트
+			// 현재와 next는 end 탄젠트
+			const FVector& Prev = Points[FMath::Max(i - 1, 0)];
+			const FVector& Next = Points[FMath::Min(i + 2, Points.Num() - 1)];
+
+			FRoadSegment Segment;
+			Segment.Start = Points[j];
+			Segment.End = Points[j + 1];
+			Segment.StartTangent = (Points[j + 1] - Prev) * (j == 0 ? 0.5 : 1.0); // (전 값 + 후 값) / 2
+			Segment.EndTangent = (Next - Points[j]) * (j + 2 < Points.Num() ? 0.5 : 1.0); // 
+
+			Segment.bOwned = true;
+			Segments.Add(Segment);
+		}
+	}
+
+	SpawnRoad(Segments, Chunk);
 }
 
 void AInfiniteMapGenerator::SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments)
