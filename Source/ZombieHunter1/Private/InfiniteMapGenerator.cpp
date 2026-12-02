@@ -941,6 +941,7 @@ void AInfiniteMapGenerator::SpawnVillageFence(const FVector& Center, const TArra
 
 	const double Half = GetVillageHalfExtent() - VillageFenceInset;
 	const double MeshLength = VillageFenceMesh->GetBounds().BoxExtent.X * 2.0f; // 울타리의 긴 부분
+	const FVector MeshCenter = VillageFenceMesh->GetBounds().Origin; // 피벗 → 메시 중심
 
 	if (Half <= 0.0 || MeshLength <= 1.0)
 	{
@@ -949,6 +950,23 @@ void AInfiniteMapGenerator::SpawnVillageFence(const FVector& Center, const TArra
 
 	const int32 Count = FMath::Max(1, FMath::RoundToInt(2.0 * Half / MeshLength));
 	const double ScaleX = (2.0 * Half / Count) / MeshLength;
+
+
+	// 입구를 울타리 선 위로 옮긴다
+	TArray<FVector> FenceGates;
+	for (const FVector& Gate : Gates)
+	{
+		FVector Offset = Gate - Center;
+		if (FMath::Abs(Offset.X) > FMath::Abs(Offset.Y))
+		{
+			Offset.X = FMath::Sign(Offset.X) * Half;
+		}
+		else
+		{
+			Offset.Y = FMath::Sign(Offset.Y) * Half;
+		}
+		FenceGates.Add(Center + Offset);
+	}
 
 	// 마을 4꼭지점
 	const FVector Corners[4] = {
@@ -978,17 +996,17 @@ void AInfiniteMapGenerator::SpawnVillageFence(const FVector& Center, const TArra
 					bNearGate = true;
 					break;
 				}
-				if (bNearGate)
-				{
-					continue;
-				}
-				if (AStaticMeshActor* Fence = 
-					SpawnObstacleMesh(VillageFenceMesh, Loc, R, FVector(ScaleX, 1.0, 1.0), nullptr))
-				{
-					Chunk.SpawnedActors.Add(Fence);
-				}
 			}
-
+			if (bNearGate)
+			{
+				continue;
+			}
+			const FVector SpawnLoc = Loc - R.RotateVector(FVector(MeshCenter.X * ScaleX, MeshCenter.Y, 0.0));
+			if (AStaticMeshActor* Fence =
+				SpawnObstacleMesh(VillageFenceMesh, SpawnLoc, R, FVector(ScaleX, 1.0, 1.0), nullptr))
+			{
+				Chunk.SpawnedActors.Add(Fence);
+			}
 		}
 
 	}
@@ -1852,7 +1870,7 @@ TArray<FVector> AInfiniteMapGenerator::GetVillageGates(const FPOIInfo& POI)
 	const int32 RadiusChunk = GetPOIRadiusInChunks();
 	for (int32 i = -RadiusChunk; i <= RadiusChunk; i++)
 	{
-		for (int32 j = RadiusChunk; j <= RadiusChunk; j++)
+		for (int32 j = -RadiusChunk; j <= RadiusChunk; j++)
 		{
 			TArray<FRoadSegment> Segments;
 			Segments = GetRoadSegmentsInChunk(POI.CenterChunk + FIntPoint(j, i));
