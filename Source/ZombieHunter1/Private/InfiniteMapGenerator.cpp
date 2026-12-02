@@ -274,7 +274,7 @@ void AInfiniteMapGenerator::GenerateChunk(const FIntPoint& Coord)
 	}
 
 	TArray<FRoadSegment> RoadSegments;
-	GetRoadSegmentsInChunk(Coord, RoadSegments); //여기서 segments 위치 설정
+	RoadSegments = GetRoadSegmentsInChunk(Coord); //여기서 segments 위치 설정
 	SpawnRoad(RoadSegments, Chunk);
 	SpawnVillageGates(RoadSegments, Chunk);
 
@@ -667,7 +667,11 @@ void AInfiniteMapGenerator::SetupVillage(bool bIsPOIChunk, FPOIInfo & POI, const
 		
 		TArray<FVillageBuilding> Buildings;
 		SpawnVillageStructures(Center, Chunk, Buildings);
-		SpawnVillageRoads(POI, Center, Buildings, Chunk);
+
+		TArray<FVector> Gates;
+		Gates=  GetVillageGates(POI);
+		SpawnVillageRoads(Center, Buildings, Gates, Chunk);
+		SpawnVillageFence(Center, Gates, Chunk);
 
 		// 사운드
 		if (AActor* Audio = SpawnDecoActor(VillageAudioClass, Center, FRotator::ZeroRotator))
@@ -819,65 +823,13 @@ void AInfiniteMapGenerator::SpawnVillageStructures(const FVector& Center, FMapCh
 }
 
 // 마을 안 도로 생성 함수
-void AInfiniteMapGenerator::SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk)
+void AInfiniteMapGenerator::SpawnVillageRoads(const FVector& Center, const TArray<FVillageBuilding>& Buildings, const TArray<FVector>& Gates, FMapChunk& Chunk)
 {
-	// 입구만?
-	const int32 RadiusChunk = GetPOIRadiusInChunks();
-	TArray<FVector> Gates;
-	
-	for (int32 i = -RadiusChunk; i <= RadiusChunk; i++)
-	{
-		for (int32 j = -RadiusChunk; j <= RadiusChunk; j++)
-		{
-			TArray<FRoadSegment> Segments;
-			GetRoadSegmentsInChunk(POI.CenterChunk + FIntPoint(j, i), Segments);
-
-			// A* start 후보 찾기
-			for (const FRoadSegment& Segment : Segments)
-			{
-				// 입구 게이트가 아니라면
-				if (!Segment.bGate)
-				{
-					continue;
-				}
-
-				FPOIInfo StartPOI, EndPOI;
-
-				// 청크 안에 있고 정말 만약 End가 마을, 
-				const bool bStartIn = GetPOIAtChunk(WorldToChunk(Segment.Start), StartPOI) && StartPOI.CenterChunk == POI.CenterChunk;
-				const bool bEndIn = GetPOIAtChunk(WorldToChunk(Segment.End), EndPOI) && EndPOI.CenterChunk == POI.CenterChunk;
-
-				// 만약 아니라면
-				if (bStartIn == bEndIn)
-				{
-					continue;
-				}
-				const FVector Inner = bStartIn ? Segment.Start : Segment.End; // 안에 있는 segment의 정보
-				
-				bool bDuplicate = false;
-				// 혹시 중첩되는 게 있는지
-				for (const FVector& Gate : Gates)
-				{
-					// 거리가 1cm 미만이면 같은 점
-					if (FVector::DistSquared2D(Gate, Inner) < 1.0)
-					{
-						bDuplicate = true;
-						break;
-					}
-				}
-
-				if (!bDuplicate)
-				{
-					Gates.Add(Inner);
-				}
-			}
-		}
-	}
 	if (Gates.Num() == 0)
 	{
 		return;
 	}
-	
+
 	// A* 바둑판 만들기
 	const double Half = GetVillageHalfExtent();
 	const double Cell = FMath::Max(50.0, static_cast<double>(VillageRoadCellSize));
@@ -978,6 +930,70 @@ void AInfiniteMapGenerator::SpawnVillageRoads(const FPOIInfo& POI, const FVector
 	}
 
 	SpawnRoad(Segments, Chunk);
+}
+
+void AInfiniteMapGenerator::SpawnVillageFence(const FVector& Center, const TArray<FVector>& Gates, FMapChunk& Chunk)
+{
+	if (!VillageFenceMesh)
+	{
+		return;
+	}
+
+	const double Half = GetVillageHalfExtent() - VillageFenceInset;
+	const double MeshLength = VillageFenceMesh->GetBounds().BoxExtent.X * 2.0f; // 울타리의 긴 부분
+
+	if (Half <= 0.0 || MeshLength <= 1.0)
+	{
+		return;
+	}
+
+	const int32 Count = FMath::Max(1, FMath::RoundToInt(2.0 * Half / MeshLength));
+	const double ScaleX = (2.0 * Half / Count) / MeshLength;
+
+	// 마을 4꼭지점
+	const FVector Corners[4] = {
+		Center + FVector(-Half, -Half, 0.0),
+		Center + FVector(Half, -Half, 0.0),
+		Center + FVector(Half,  Half, 0.0),
+		Center + FVector(-Half,  Half, 0.0),
+	};
+
+	//
+	for (int32 i = 0; i < 4; i++)
+	{
+		const FVector& From = Corners[i];
+		const FVector& To = Corners[(i + 1) % 4];
+		const FRotator R(0.f, (To - From).Rotation().Yaw, 0.f);
+
+		for (int32 j = 0; j < Count; j++)
+		{
+			const FVector Loc = FMath::Lerp(From, To, (j + 0.5) / Count);
+			
+			bool bNearGate = false;
+			for (const FVector& Gate : Gates)
+			{
+				// 입구 근처는 비운다.
+				if (FVector::Dist2D(Loc, Gate) < VillageFenceGateGap)
+				{
+					bNearGate = true;
+					break;
+				}
+				if (bNearGate)
+				{
+					continue;
+				}
+				if (AStaticMeshActor* Fence = 
+					SpawnObstacleMesh(VillageFenceMesh, Loc, R, FVector(ScaleX, 1.0, 1.0), nullptr))
+				{
+					Chunk.SpawnedActors.Add(Fence);
+				}
+			}
+
+		}
+
+	}
+
+
 }
 
 void AInfiniteMapGenerator::SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments)
@@ -1720,9 +1736,9 @@ void AInfiniteMapGenerator::BuildRoadEdge(const FIntPoint& RegionA, const FIntPo
 }
 
 
-void AInfiniteMapGenerator::GetRoadSegmentsInChunk(const FIntPoint & Coord, TArray<FRoadSegment> & OutSegments) const
+TArray<FRoadSegment> AInfiniteMapGenerator::GetRoadSegmentsInChunk(const FIntPoint & Coord) const
 {
-	OutSegments.Reset();
+	TArray<FRoadSegment> Result;
 
 	const FIntPoint Region = ChunkToRegion(Coord);
 	// Coord위치의 (1,1) 청크 박스 => 그릴 박스
@@ -1783,11 +1799,12 @@ void AInfiniteMapGenerator::GetRoadSegmentsInChunk(const FIntPoint & Coord, TArr
 					Seg.bOwned = (MidChunk == Coord);
 					Seg.bGate = (bPO_Village != bP1_Village);
 
-					OutSegments.Add(Seg);
+					Result.Add(Seg);
 				}
 			}
 		}
 	}
+	return Result;
 }
 
 
@@ -1826,4 +1843,58 @@ void AInfiniteMapGenerator::SavePadStateIfChanged(const FIntPoint& Coord, AMoney
 
 	UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Filled %d / Required %d"),
 		Coord.X, Coord.Y, Pad->GetFilledAmount(), Pad->GetRequiredAmount());
+}
+
+// 참고로 도로 계산 자체는 두번한다. 이거 좀 개선하고 싶은데
+TArray<FVector> AInfiniteMapGenerator::GetVillageGates(const FPOIInfo& POI)
+{
+	TArray<FVector> Result;
+	const int32 RadiusChunk = GetPOIRadiusInChunks();
+	for (int32 i = -RadiusChunk; i <= RadiusChunk; i++)
+	{
+		for (int32 j = RadiusChunk; j <= RadiusChunk; j++)
+		{
+			TArray<FRoadSegment> Segments;
+			Segments = GetRoadSegmentsInChunk(POI.CenterChunk + FIntPoint(j, i));
+			
+			for (const FRoadSegment& Segment : Segments)
+			{
+				if (!Segment.bGate)
+				{
+					continue;
+				}
+
+				FPOIInfo StartPOI, EndPOI;
+
+				// IsInVillage
+				const bool bStartIn = GetPOIAtChunk(WorldToChunk(Segment.Start), StartPOI) && StartPOI.CenterChunk == POI.CenterChunk;
+				const bool bEndIn = GetPOIAtChunk(WorldToChunk(Segment.End), EndPOI) && EndPOI.CenterChunk == POI.CenterChunk;
+
+				if (!bStartIn && !bEndIn)
+				{
+					continue;
+				}
+				const FVector Inner = bStartIn ? Segment.Start : Segment.End;
+
+				bool bDuplicate = false;
+
+				// 빈 중복 제외
+				for (const FVector& Gate : Result)
+				{
+					if (FVector::DistSquared2D(Gate, Inner) < 1.0)
+					{
+						bDuplicate = true;
+						break;
+					}
+				}
+				if (!bDuplicate)
+				{
+					Result.Add(Inner);
+				}
+
+			}
+		}
+	}
+
+	return Result;
 }

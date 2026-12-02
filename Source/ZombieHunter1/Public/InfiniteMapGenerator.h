@@ -96,7 +96,8 @@ private:
 	// [마을]
 	void SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
 	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, TArray<FVillageBuilding>& OutBuildings);
-	void SpawnVillageRoads(const FPOIInfo& POI, const FVector& Center, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk);
+	void SpawnVillageRoads(const FVector& Center, const TArray<FVillageBuilding>& Buildings, const TArray<FVector>& Gates, FMapChunk& Chunk);
+	void SpawnVillageFence(const FVector& Center, const TArray<FVector>& Gates, FMapChunk& Chunk);
 	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk);
 	void SpawnVillagers(const FVector& Center, FMapChunk& Chunk);
 	// void SpawnStructureNpc(int32 MeshIndex, const FVector& StructureLoc, float StructureRadius, float FrontYaw, FMapChunk& Chunk);
@@ -194,7 +195,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float POIChance = 0.8f;
 
-	// POI가 마을일 확률 (나머지는 좀비마을).
+	// POI가 마을일 확률 (나머지는 역병마을).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float VillageRatio = 0.8f;
 
@@ -202,7 +203,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI")
 	TObjectPtr<UMaterialInterface> VillageFloorMaterial;
 
-	// 좀비마을 청크의 바닥 머티리얼
+	// 역병마을 청크의 바닥 머티리얼
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI")
 	TObjectPtr<UMaterialInterface> ZombieVillageFloorMaterial;
 
@@ -241,6 +242,19 @@ protected:
 	// A* Path의 칸 크기
 	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (clampMin = "50"))
 	float VillageRoadCellSize = 200.f;
+
+	// 울타리 메시 =>길이 방향이 X축
+	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	TObjectPtr<UStaticMesh> VillageFenceMesh;
+
+	// 마을 경계에서 안쪽으로 들일 거리(cm)
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "0"))
+	float VillageFenceInset = 100.f;
+
+	// 입구에서 이 거리(cm) 안은 울타리를 비운다
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "0"))
+	float VillageFenceGateGap = 600.f;
+
 
 
 	// [역병마을]
@@ -348,7 +362,6 @@ private: // 잔잔바리 함수들 변수들
 	float GrassCullDistance = 5000.f;
 
 
-
 	//[Debug]
 	// 안개 끄는 디버깅 변수
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
@@ -379,7 +392,7 @@ private: // 잔잔바리 함수들 변수들
 	void BuildRoadEdge(const FIntPoint& RegionA, const FIntPoint& RegionB, TArray<FVector>& OutPoints) const;
 
 	// 도로 조각들
-	void GetRoadSegmentsInChunk(const FIntPoint& Coord, TArray<FRoadSegment>& OutSegments) const;
+	TArray<FRoadSegment> GetRoadSegmentsInChunk(const FIntPoint& Coord) const;
 
 
 	// NavMeshBoundsVolume를 플레이어 위치로 옮기고 내비 시스템에 갱신을 통지
@@ -411,5 +424,8 @@ private: // 잔잔바리 함수들 변수들
 	// bool PickPlagueLocation(FRandomStream& Stream, const FVector& Center, bool bIsCenter, FVector& OutLoc) const;
 	// void SpawnPlagueMeshes(bool bBlocking, FRandomStream& Stream, const FVector& Center, bool bIsCenter, FMapChunk& Chunk);
 	// AStaticMeshActor* SpawnDecoMesh(UStaticMesh * Mesh, const FVector& Location, const FRotator & Rotation, const FVector& Scale);
-	
+
+
+	TArray<FVector> GetVillageGates(const FPOIInfo& POI);
+
 };
