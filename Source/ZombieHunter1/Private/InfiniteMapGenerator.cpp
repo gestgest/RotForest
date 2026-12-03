@@ -909,6 +909,7 @@ void AInfiniteMapGenerator::SpawnVillageRoads(const FVector& Center, const TArra
 		{
 			P.Z = LiftZ;
 		}
+		SpawnVillageLamps(Points, Buildings, Chunk);
 
 		for (int32 j = 0; j < Points.Num() - 1; j++)
 		{
@@ -1238,6 +1239,61 @@ void AInfiniteMapGenerator::SpawnVillageGates(const TArray<FRoadSegment> & Segme
 	}
 }
 
+void AInfiniteMapGenerator::SpawnVillageLamps(const TArray<FVector>& Points, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk)
+{
+	if (!VillageLampClass || Points.Num() < 2)
+	{
+		return;
+	}
+
+	const double Side = RoadWidth * 0.5 + VillageLampRoadGap; // road side
+	const double Z = FloorThickness * 0.5;
+	double Walked = VillageLampSpacing * 0.5;
+	int32 Count = 0;
+
+	for (int32 i = 0; i < Points.Num() - 1; i++)
+	{
+		const FVector A(Points[i].X, Points[i].Y, Z);
+		const FVector B(Points[i + 1].X, Points[i + 1].Y, Z);
+
+		const double Len = FVector::Dist2D(A, B);
+		const FVector Dir = (B - A).GetSafeNormal2D();
+		const FVector Right(-Dir.Y, Dir.X, 0.0);
+		
+		// 도로 선분은 일정하지 않아서 일정하게 하려면 따로 while문 써야함
+		// 이거 넣어야지 
+		while (Walked <= Len)
+		{
+			const double Sign = (Count % 2 == 0) ? 1.0 : -1.0;
+			const FVector Loc = A + Dir * Walked + Right * (Side * Sign);
+			Count++;
+			Walked += VillageLampSpacing;
+
+			// 건물과 겹치면 건너뛴다.
+			bool bHitBuilding = false;
+			for (const FVillageBuilding& Building : Buildings)
+			{
+				if (FVector::Dist2D(Loc, Building.Loc) < Building.Radius)
+				{
+					bHitBuilding = true;
+					break;
+				}
+			}
+			if (bHitBuilding)
+			{
+				continue;
+			}
+
+			 const FRotator R(0.f, (Right * -Sign).Rotation().Yaw, 0.f);
+
+			if (AActor* Lamp = SpawnDecoActor(VillageLampClass, Loc, R))
+			{
+				Chunk.SpawnedActors.Add(Lamp);
+			}
+		}
+		Walked -= Len;
+	}
+}
 
 // 보스 처치 기록 — 보스가 죽는 순간 자기 소속 마을 좌표를 들고 여기로 온다.
 void AInfiniteMapGenerator::MarkBossKilled(const FIntPoint& CenterChunk)

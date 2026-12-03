@@ -105,6 +105,8 @@ private:
 	void SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments);
 	void SpawnRoad(const TArray<FRoadSegment>& Segments, FMapChunk& Chunk);
 	void SpawnVillageGates(const TArray<FRoadSegment>& Segments, FMapChunk& Chunk); // 마을 안에 있는 도로
+	void SpawnVillageLamps(const TArray<FVector>& Points, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk);
+
 
 	// [역병마을]
 	void SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
@@ -254,6 +256,17 @@ protected:
 	// 입구에서 이 거리(cm) 안은 울타리를 비운다
 	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "0"))
 	float VillageFenceGateGap = 600.f;
+
+	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	TSubclassOf<AActor> VillageLampClass;
+
+	// 등불 간격(cm)
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "200"))
+	float VillageLampSpacing = 900.f;
+
+	// 도로 가장자리에서 등불까지 거리(cm)
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "0"))
+	float VillageLampRoadGap = 80.f;
 
 
 
@@ -428,4 +441,5 @@ private: // 잔잔바리 함수들 변수들
 
 	TArray<FVector> GetVillageGates(const FPOIInfo& POI);
 
+	
 };
