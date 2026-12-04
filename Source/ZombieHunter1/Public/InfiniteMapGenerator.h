@@ -114,6 +114,7 @@ private:
 	void SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
 	void SpawnPlagueVillageObjects(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream, bool bIsCenter);
 	void SpawnPlagueCandle(const FVector& Center, FMapChunk& Chunk);
+	void SpawnPlagueOverlay(const FVector& Center, FMapChunk& Chunk);
 	AActor* SpawnDecoActor(TSubclassOf<AActor> ActorClass, const FVector& Location, const FRotator& Rotation);
 protected:
 	// [청크]
@@ -207,10 +208,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI")
 	TObjectPtr<UMaterialInterface> VillageFloorMaterial;
 
-	// 역병마을 청크의 바닥 머티리얼
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI")
-	TObjectPtr<UMaterialInterface> ZombieVillageFloorMaterial;
-
 	//마을 중심 청크에 스폰할 발판 클래스
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
 	TSubclassOf<AActor> VillagePadClass;
@@ -291,6 +288,13 @@ protected:
 	// 결투장 반지름 =>1300이면 지름 26m
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillage", meta = (ClampMin = "0"))
 	float PlagueVillageCandleRadius = 1300.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Map|PlagueVillage")
+	TObjectPtr<UMaterialInterface> PlagueOverlayMaterial;
+
+	UPROPERTY(EditAnywhere, Category = "Map|PlagueVillage", meta = (ClampMin = "0.5"))
+	float PlagueOverlayHeight = 2.0f;
+
 
 
 	// [도로]

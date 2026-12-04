@@ -14,6 +14,7 @@ struct FTopDownInput
 	FVector2D Move = FVector2D::ZeroVector;
 	FVector2D Aim = FVector2D::ZeroVector;
 	bool bAttackHeld = false;
+	bool bAttackPressed = false;
 
 	bool bHasCursorAimPoint = false;
 	FVector CursorAimPoint = FVector::ZeroVector;
@@ -58,6 +59,7 @@ private:
 	bool bLeftMouseHeld = false;
 	bool bRightMouseHeld = false;
 	bool bAttackButtonHeld = false;
+	bool bAttackPressedQueued = false;
 
 	FVector LastCursorDir = FVector::ForwardVector;
 	FVector LastCursorPoint = FVector::ZeroVector;

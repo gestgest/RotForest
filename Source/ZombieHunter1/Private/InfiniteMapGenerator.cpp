@@ -45,11 +45,6 @@ AInfiniteMapGenerator::AInfiniteMapGenerator()
 	{
 		VillageFloorMaterial = VillageMatFinder.Object;
 	}
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ZombieVillageMatFinder(TEXT("/Game/LevelPrototyping/Materials/MI_PrototypeGrid_TopDark.MI_PrototypeGrid_TopDark"));
-	if (ZombieVillageMatFinder.Succeeded())
-	{
-		ZombieVillageFloorMaterial = ZombieVillageMatFinder.Object;
-	}
 }
 
 void AInfiniteMapGenerator::BeginPlay()
@@ -596,13 +591,9 @@ void AInfiniteMapGenerator::SetupFloor(const FVector & Center, FMapChunk & Chunk
 {
 	// POI 청크는 전용 머티리얼로 구분 (마을=파랑, 좀비마을=어두움)
 	UMaterialInterface* FloorMat = FloorMaterial;
-	if (bIsPOIChunk)
+	if (bIsPOIChunk && POI.Type == EPOIType::Village && VillageFloorMaterial)
 	{
-		UMaterialInterface* POIMat = (POI.Type == EPOIType::Village) ? VillageFloorMaterial : ZombieVillageFloorMaterial;
-		if (POIMat)
-		{
-			FloorMat = POIMat;
-		}
+		FloorMat = VillageFloorMaterial;
 	}
 	if (FloorMesh)
 	{
@@ -761,7 +752,7 @@ void AInfiniteMapGenerator::UpdateFogToPlayer(const FIntPoint& CenterChunk)
 //	return Actor;
 //}
 
-//오브젝트 배치라고 생각하면 됨
+// 오브젝트 배치라고 생각하면 됨 **핵심 함수**
 AStaticMeshActor* AInfiniteMapGenerator::SpawnObstacleMesh(UStaticMesh* Mesh, const FVector& Location,
 	const FRotator& Rotation, const FVector& Scale, UMaterialInterface* OverrideMat)
 {

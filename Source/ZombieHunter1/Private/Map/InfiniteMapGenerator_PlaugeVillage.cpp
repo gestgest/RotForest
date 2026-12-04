@@ -1,4 +1,12 @@
 ﻿#include "InfiniteMapGenerator.h"
+
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/StaticMeshActor.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+
 #include "Characters/Boss.h"
 
 //보스 나오는 구역(역병마을) 생성
@@ -15,6 +23,7 @@ void AInfiniteMapGenerator::SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, 
 	// 가운데
 	if (POI.bIsCenter)
 	{
+		SpawnPlagueOverlay(Center, Chunk);
 		SpawnPlagueCandle(Center, Chunk);
 
 		if (AActor* Audio = SpawnDecoActor(PlagueVillageAudioClass, Center, FRotator::ZeroRotator))
@@ -134,4 +143,40 @@ void AInfiniteMapGenerator::SpawnPlagueCandle(const FVector& Center, FMapChunk& 
 			Chunk.SpawnedActors.Add(Candle);
 		}
 	}
+}
+
+// 역병마을 바닥 덮개 => 장식용이라 물리적 효과를 받으면 안됨
+void AInfiniteMapGenerator::SpawnPlagueOverlay(const FVector& Center, FMapChunk& Chunk)
+{
+	if (!FloorMesh || !PlagueOverlayMaterial)
+	{
+		return;
+	}
+
+	const float Radius = GetVillageHalfExtent();
+	const float Base = FMath::Max(1.f, FloorMeshBaseSize); // 기본 큐브 사이즈
+	const FVector Scale(Radius * 2.f / Base, Radius * 2.f / Base, PlagueOverlayHeight / Base); // 땅 사이즈
+	const FVector Loc = Center + FVector(0.f, 0.f, PlagueOverlayHeight * 0.5f);
+
+	// 바닥 깔기
+	AStaticMeshActor* Overlay = SpawnObstacleMesh(FloorMesh, Loc, FRotator::ZeroRotator, Scale, PlagueOverlayMaterial);
+
+	if (!Overlay)
+	{
+		return;
+	}
+
+	if (UStaticMeshComponent* Comp = Overlay->GetStaticMeshComponent())
+	{
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->SetCanEverAffectNavigation(false); // 덮개라 false로 해야함.
+		Comp->SetCastShadow(false);
+
+		// Material Instance Dynamic
+		if (UMaterialInstanceDynamic* MID = Comp->CreateAndSetMaterialInstanceDynamic(0))
+		{
+			MID->SetScalarParameterValue(TEXT("Radius"), Radius);
+		}
+	}
+	Chunk.SpawnedActors.Add(Overlay);
 }
