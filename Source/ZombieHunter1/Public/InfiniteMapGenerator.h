@@ -216,24 +216,24 @@ protected:
 	TSubclassOf<AActor> VillagePadClass;
 
 	//마을 경비병 클래스
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Guard")
 	TSubclassOf<AGuardCharacter> VillageGuardClass;
 
-	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Guard")
 	TArray<TSubclassOf<UJobComponent>> VillageGuardJobs;
 
 
 
 	// 마을 중심 청크에 배치할 경비병 수.
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI", meta = (ClampMin = "0", ClampMax = "4"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POIGuard", meta = (ClampMin = "0", ClampMax = "4"))
 	int32 VillageGuardCount = 2;
 
 	// 마을 주민(비전투 NPC) 클래스.
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Villager")
 	TSubclassOf<AVillager> VillagerClass;
 
 	// 마을 중심 청크에 배치할 주민 수.
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI", meta = (ClampMin = "0", ClampMax = "6"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Villager", meta = (ClampMin = "0", ClampMax = "6"))
 	int32 VillagerCount = 3;
 
 	// 마을 외곽 링에 놓을 건축 구조물 후보 => [0] 대장간, [1]상점, [2]선술집, [3]교회 [4]집 [5] 오두막. 사실 순서 안 지켜도 됨

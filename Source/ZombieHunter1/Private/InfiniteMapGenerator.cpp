@@ -696,20 +696,28 @@ void AInfiniteMapGenerator::SpawnVillageGuards(const FVector& Center, FMapChunk&
 		FVector2D(450.f, -450.f), FVector2D(-450.f, 450.f),
 	};
 
-	FActorSpawnParameters GuardParams;
-	GuardParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	GuardParams.Owner = this;
-
 	const int32 Count = FMath::Min(VillageGuardCount, 4);
 
 	for (int32 i = 0; i < Count; i++)
 	{
 		// 캡슐 반높이(~90)만큼 띄워 바닥 위에 스폰
 		const FVector GuardLoc = Center + FVector(GuardPosts[i].X, GuardPosts[i].Y, 92.f);
-		AGuardCharacter* Guard = GetWorld()->SpawnActorDeferred<AGuardCharacter>
-			(VillageGuardClass, GuardLoc, FRotator::ZeroRotator, GuardParams);
+		const FTransform GuardTM(FRotator::ZeroRotator, GuardLoc);
 
+		AGuardCharacter* Guard = GetWorld()->SpawnActorDeferred<AGuardCharacter>(
+			VillageGuardClass, GuardTM, this, nullptr,
+			ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 
+		if (!Guard)
+		{
+			continue;
+		}
+
+		if (VillageGuardJobs.Num() > 0 && VillageGuardJobs[i % VillageGuardJobs.Num()])
+		{
+			Guard->DefaultJobClass = VillageGuardJobs[i % VillageGuardJobs.Num()];
+		}
+		Guard->FinishSpawning(GuardTM);
 
 		Guard->SetHomeLocation(GuardLoc);
 #if WITH_EDITOR
