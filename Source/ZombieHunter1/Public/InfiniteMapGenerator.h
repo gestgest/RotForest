@@ -275,14 +275,14 @@ protected:
 	TSubclassOf<AActor> BossClass;
 
 	// 촛불 BP
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillege")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillage")
 	TSubclassOf<AActor> PlagueVillageCandleClass;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillege", meta = (ClampMin = "0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillage", meta = (ClampMin = "0"))
 	int32 PlagueVillageCandleCount = 8;
 
 	// 결투장 반지름 =>1300이면 지름 26m
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillege", meta = (ClampMin = "0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillage", meta = (ClampMin = "0"))
 	float PlagueVillageCandleRadius = 1300.0f;
 
 
@@ -344,7 +344,7 @@ private: // 잔잔바리 함수들 변수들
 	UPROPERTY()
 	TObjectPtr<AActor> FogActor;
 
-	UPROPERTY(EditAnywhere, Category = "Map|PlaugeVillage")
+	UPROPERTY(EditAnywhere, Category = "Map|PlagueVillage")
 	TSubclassOf<AActor> PlagueVillageAudioClass;
 
 
