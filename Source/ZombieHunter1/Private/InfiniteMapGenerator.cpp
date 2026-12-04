@@ -706,13 +706,10 @@ void AInfiniteMapGenerator::SpawnVillageGuards(const FVector& Center, FMapChunk&
 	{
 		// 캡슐 반높이(~90)만큼 띄워 바닥 위에 스폰
 		const FVector GuardLoc = Center + FVector(GuardPosts[i].X, GuardPosts[i].Y, 92.f);
-		AGuardCharacter* Guard = GetWorld()->
-			SpawnActor<AGuardCharacter>(VillageGuardClass, GuardLoc, FRotator::ZeroRotator, GuardParams);
+		AGuardCharacter* Guard = GetWorld()->SpawnActorDeferred<AGuardCharacter>
+			(VillageGuardClass, GuardLoc, FRotator::ZeroRotator, GuardParams);
 
-		if (!Guard)
-		{
-			continue;
-		}
+
 
 		Guard->SetHomeLocation(GuardLoc);
 #if WITH_EDITOR
