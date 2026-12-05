@@ -1,11 +1,15 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "Zones/GaugeZone.h"
+
 #include "Characters/MyPlayer.h"
+#include "Characters/CombatCharacter.h"
+
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
+
+#include "Kismet/GameplayStatics.h"
 
 #include "UI/ZoneGaugeWidget.h"
 
@@ -14,17 +18,15 @@
 // Sets default values
 AGaugeZone::AGaugeZone()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
-	// 박스 트리거를 루트로. 기본 크기는 사람이 올라설 만한 발판 정도.
+	// 박스 트리거
 	TriggerBox = CreateDefaultSubobject<UBoxComponent>(TEXT("TriggerBox"));
 	RootComponent = TriggerBox;
 	TriggerBox->SetBoxExtent(FVector(150.0f, 150.0f, 100.0f));
-	TriggerBox->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
-	TriggerBox->SetGenerateOverlapEvents(true);
+	TriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	// 시각화용 발판 메시(메시는 BP에서 지정). 충돌은 끔 — 트리거만 충돌을 담당.
+	// 시각화용 발판 메시(메시는 BP에서 지정)
 	PadMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PadMesh"));
 	PadMesh->SetupAttachment(RootComponent);
 	PadMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -43,13 +45,30 @@ void AGaugeZone::BeginPlay()
 	Super::BeginPlay();
 
 	// 유니티의 OntriggerEnter, Exit 함수 설정
-	if (TriggerBox)
+	//if (TriggerBox)
+	//{
+	//	TriggerBox->OnComponentBeginOverlap.AddDynamic(this, &AGaugeZone::OnTriggerBeginOverlap);
+	//	TriggerBox->OnComponentEndOverlap.AddDynamic(this, &AGaugeZone::OnTriggerEndOverlap);
+	//}
+
+	SpawnNpc();
+	UpdateGaugeWidget();
+}
+
+void AGaugeZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// 대화중에 언로드돼도 플레이어에 남지 않게
+	if (IsValid(CurrentPlayer))
 	{
-		TriggerBox->OnComponentBeginOverlap.AddDynamic(this, &AGaugeZone::OnTriggerBeginOverlap);
-		TriggerBox->OnComponentEndOverlap.AddDynamic(this, &AGaugeZone::OnTriggerEndOverlap);
+		CurrentPlayer->ClearCurrentZone(this);
+	}
+	// 이 오브젝트가 사라진 경우 npc도 사라진다.
+	if (AActor* NpcActor = Npc.Get())
+	{
+		NpcActor->Destroy();
 	}
 
-	UpdateGaugeWidget();
+	Super::EndPlay(EndPlayReason);
 }
 
 // Called every frame
@@ -61,110 +80,41 @@ void AGaugeZone::Tick(float DeltaTime)
 	if (CooldownRemaining > 0.0f)
 	{
 		CooldownRemaining = FMath::Max(0.0f, CooldownRemaining - DeltaTime);
-	}
-
-	// 추적 중인 플레이어가 죽었거나 사라졌으면 정리
-	if (!IsValid(CurrentPlayer))
-	{
-		CurrentPlayer = nullptr;
-		bPlayerInside = false;
-	}
-
-	const bool bActive = !bConsumed && CooldownRemaining <= 0.0f;
-
-	if (bPlayerInside && bActive && IsValid(CurrentPlayer))
-	{
-		// 발판 위에 서 있으면 일정 간격마다 "돈을 소비"해서 게이지를 채운다.
-		Fill_Timer += DeltaTime;
-		if (Fill_Timer >= Fill_Interval)
-		{
-			Fill_Timer = 0.0f;
-
-			int32 Amount = 0;
-			if (TryFillOnce(CurrentPlayer, Amount) && Amount > 0)
-			{
-				FilledAmount = FMath::Min(FilledAmount + Amount, RequiredAmount);
-				Progress = FMath::Clamp((float)FilledAmount / (float)RequiredAmount, 0.0f, 1.0f);
-
-				if (FilledAmount >= RequiredAmount)
-				{
-					CompleteZone();
-				}
-
-				UpdateGaugeWidget();
-			}
-			//else 는 TryFillOnce에
-		}
-	}
-	else
-	{
-		// 발판에서 벗어나면 결제 타이머만 초기화한다. 이미 채운 게이지는 유지(낸 돈이 아까우니까).
-		Fill_Timer = 0.0f;
+		UpdateGaugeWidget();
 	}
 }
 
-
-//스폰존에 들어간다면
-void AGaugeZone::OnTriggerBeginOverlap(UPrimitiveComponent* /*OverlappedComp*/, AActor* OtherActor,
-	UPrimitiveComponent* /*OtherComp*/, int32 /*OtherBodyIndex*/, bool /*bFromSweep*/, const FHitResult& /*Sweep*/)
+void AGaugeZone::Interact(AMyPlayer* Player)
 {
-	AMyPlayer* Player = Cast<AMyPlayer>(OtherActor);
-	if (!Player)
+	if (IsValid(Player) || bConsumed || bDisabled)
 	{
 		return;
 	}
-
-	CurrentPlayer = Player;
-	bPlayerInside = true;
-	bFailNotified = false;
-
-	OnPlayerEntered(Player);
-}
-
-//스폰존에 나간다면
-void AGaugeZone::OnTriggerEndOverlap(UPrimitiveComponent* /*OverlappedComp*/, AActor* OtherActor,
-	UPrimitiveComponent* /*OtherComp*/, int32 /*OtherBodyIndex*/)
-{
-	if (OtherActor != CurrentPlayer)
+	
+	// 아 아직 쿨타임이 남았다면
+	if (CooldownRemaining > 0.0f)
 	{
+		const FText Msg = FText::Format(FText::FromString(TEXT("{0}초 후에 다시 이용할 수 있습니다.")), FMath::CeilToInt(CooldownRemaining));
+		NotifyFail(Player, Msg);
 		return;
 	}
 
-	// 추적하던 플레이어가 구역을 떠남 — 다른 플레이어가 아직 안에 있으면 그 사람으로 승계.
-	CurrentPlayer = nullptr;
-	bPlayerInside = false;
-
-	if (TriggerBox)
+	FText FailMsg;
+	if (!CanInteract(Player, FailMsg))
 	{
-		TArray<AActor*> Overlapping;
-		TriggerBox->GetOverlappingActors(Overlapping, AMyPlayer::StaticClass());
-		for (AActor* A : Overlapping)
-		{
-			if (AMyPlayer* P = Cast<AMyPlayer>(A))
-			{
-				CurrentPlayer = P;
-				bPlayerInside = true;
-				
-				OnPlayerExited(P);
-				break;
-			}
-		}
+		NotifyFail(Player, FailMsg);
+		return;
+	}
+	const int32 Price = GetCostFor(Player);
+	if (!Player->TrySpendMoney(Price))
+	{
+		FailMsg = FText::Format(FText::FromString(TEXT("돈이 부족합니다. ({0} 금화 필요)")), Price);
+		NotifyFail(Player, FailMsg);
+		return;
 	}
 
-}
-
-void AGaugeZone::CompleteZone()
-{
-	AMyPlayer* Payer = CurrentPlayer;
-
-	// HandleZoneFilled가 RequiredAmount를 키워도 안전하도록 먼저 리셋한다.
-	FilledAmount = 0;
-	Progress = 0.0f;
-
-	if (IsValid(Payer))
-	{
-		HandleZoneFilled(Payer);
-	}
+	HandleInteract(Player);
+	UGameplayStatics::PlaySoundAtLocation(this, SuccessSound, GetActorLocation());
 
 	if (bOneShot)
 	{
@@ -174,11 +124,18 @@ void AGaugeZone::CompleteZone()
 	{
 		CooldownRemaining = Cooldown;
 	}
+
+	UpdateGaugeWidget();
+}
+
+void AGaugeZone::RestorePadState(int32 InCost, bool bInConsumed)
+{
+	bConsumed = bInConsumed;
+	UpdateGaugeWidget();
 }
 
 void AGaugeZone::UpdateGaugeWidget()
 {
-
 	if (!GaugeWidgetComp)
 	{
 		return;
@@ -186,36 +143,65 @@ void AGaugeZone::UpdateGaugeWidget()
 
 	if (UZoneGaugeWidget* Gauge = Cast<UZoneGaugeWidget>(GaugeWidgetComp->GetWidget()))
 	{
-		Gauge->SetPercent(Progress);
 		Gauge->SetTitle(GetZoneTitle());
-		Gauge->SetCost(RequiredAmount);
 	}
 }
 
-
-// 상태 영속: 언로드 때 저장한 값을 재생성된 발판에 주입.
-// 새 액터는 기본값으로 태어나므로, 게이지/비용/소진 여부에 "이전 삶의 기억"을 돌려준다.
-void AGaugeZone::RestorePadState(int32 InFilledAmount, int32 InRequiredAmount, bool bInConsumed)
+void AGaugeZone::NotifyFail(AMyPlayer* Player, const FText& Msg)
 {
-	RequiredAmount = FMath::Max(1, InRequiredAmount);
-	FilledAmount = FMath::Clamp(InFilledAmount, 0, RequiredAmount);
-	bConsumed = bInConsumed;
-
-	Progress = (float)FilledAmount / (float)RequiredAmount;
-
-	UpdateGaugeWidget();
-}
-
-// 한번 채우는데 실패했다면 메세지 전송 => 대체로 꽉 찬 경우
-bool AGaugeZone::NotifyFailOnce(AMyPlayer * Player, const FText& Msg)
-{
-	if (bFailNotified || !Player)
+	if (!Msg.IsEmpty())
 	{
-		return false;
+		Player->ShowNotification(Msg, ENotifyType::Blocked);
+	}
+	// 실패 사운드
+	UGameplayStatics::PlaySoundAtLocation(this, FailSound, GetActorLocation());
+}
+
+void AGaugeZone::SpawnNpc()
+{
+	if (!NpcClass)
+	{
+		return;
 	}
 
-	bFailNotified = true;
-	FText Text = Msg;
-	Player->ShowNotification(Text, ENotifyType::Blocked);
-	return true;
+	FActorSpawnParameters Params;
+	Params.Owner = this;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	ACombatCharacter* Spawned = GetWorld()->SpawnActor<ACombatCharacter>
+		(NpcClass, GetActorLocation() + NpcOffset, GetActorRotation(), Params);
+
+	if (!Spawned)
+	{
+		return;
+	}
+
+#if WITH_EDITOR
+	Spawned->SetFolderPath(TEXT("Spawned/Map"));
+#endif
+
+	Npc = Spawned;
+
+	// 살아있는지 죽어있는지 알려주는 옵저버 함수
+	Spawned->OnHPChanged.AddUObject(this, &AGaugeZone::OnNpcHPChanged); 
+}
+void AGaugeZone::OnNpcHPChanged(int32 NewHP, int32 /*Delta*/)
+{
+	if (NewHP <= 0)
+	{
+		DisableZone();
+	}
+}
+
+// 죽으면 npc 비활성화
+void AGaugeZone::DisableZone()
+{
+	bDisabled = true;
+
+	if (IsValid(CurrentPlayer))
+	{
+		CurrentPlayer->ClearCurrentZone(this);
+	}
+
+	GaugeWidgetComp->SetVisibility(false);
 }

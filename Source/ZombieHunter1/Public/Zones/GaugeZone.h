@@ -28,7 +28,10 @@ protected:
 public:	
 	virtual void Tick(float DeltaTime) override;
 
+	// 구매 키를 누른다면
 	void Interact(AMyPlayer* Player);
+
+	// 기존의 정보 복귀
 	void RestorePadState(int32 InCost, bool bInConsumed);
 
 protected:
@@ -47,6 +50,8 @@ protected:
 	FText ZoneTitle;
 
 	// [Variable]
+	UPROPERTY(EditAnywhere, meta = (ClampMin = "0"), Category = "GaugeZone")
+	int32 Cost = 5;
 
 	// 한 번 완성되면 더 이상 작동하지 않게 할지(일회성 발판).
 	UPROPERTY(EditAnywhere, Category = "GaugeZone")
@@ -70,8 +75,9 @@ protected:
 
 	
 	// 이번에 내면 안됨
-	virtual void GetCostFor(AMyPlayer* Player) const { return Cost; }
-	virtual bool CanIntaract(AMyPlayer* Player, FText& OutFailMsg) const { return true; } // false면 결제 안됨
+	virtual int GetCostFor(AMyPlayer* Player) const { return Cost; }
+	// 만약 동료가 꽉찬 경우 false 반환
+	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const { return true; } 
 
 	// 결제 성공 후 할 일 => 가상 함수
 	virtual void HandleInteract(AMyPlayer* Player)  PURE_VIRTUAL(AGaugeZone::HandleInteract, ); 
@@ -79,7 +85,7 @@ protected:
 	virtual FText GetZoneTitle() const { return ZoneTitle; }
 
 	// 이름, 가격, 쿨다운 바
-	void UpdateGagueWidget();
+	void UpdateGaugeWidget();
 
 	void NotifyFail(AMyPlayer* Player, const FText& Msg);
 	void SpawnNpc();
