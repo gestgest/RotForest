@@ -831,7 +831,6 @@ AActor* AInfiniteMapGenerator::SpawnDecoActor(TSubclassOf<AActor> ActorClass, co
 
 // 발판 상태를 POIStates에 저장 (청크가 죽는 유일한 출구인 UnloadChunk에서 호출).
 // 기본값(CDO)과 같으면 저장하지 않는다 — 시드가 어차피 그대로 재생성하는 값이라 기억할 필요 없음.
-// 덕분에 저장소는 탐색량이 아니라 "플레이어가 실제로 손댄 발판 수"만큼만 자란다.
 void AInfiniteMapGenerator::SavePadStateIfChanged(const FIntPoint& Coord, AMoneyPadZone* Pad)
 {
 	if (!IsValid(Pad))
@@ -839,28 +838,26 @@ void AInfiniteMapGenerator::SavePadStateIfChanged(const FIntPoint& Coord, AMoney
 		return;
 	}
 
-	const AMoneyPadZone* Defaults = Pad->GetClass()->GetDefaultObject<AMoneyPadZone>();
+	//const AMoneyPadZone* Defaults = Pad->GetClass()->GetDefaultObject<AMoneyPadZone>();
 
 
 	//만약 안 바뀌었으면 그냥 무시.
-	const bool bIsDefault =
-		Pad->GetFilledAmount() == Defaults->GetFilledAmount() &&
-		Pad->GetRequiredAmount() == Defaults->GetRequiredAmount() &&
-		Pad->IsConsumed() == Defaults->IsConsumed();
+	// POIStateStore.SavePad(Coord, 0, Pad->GetCost(), Pad->IsConsumed());
+
+	//UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Cost %d"),
+		//Coord.X, Coord.Y, Pad->GetCost());
 
 	FVillageState Existing;
 	// 기본값이고 기존 저장분도 없으면 스킵. (기존 엔트리가 있으면 갱신해서 낡은 값이 남지 않게 한다)
-	if (bIsDefault && !POIStateStore.TryGetPad(Coord, Existing))
-	{
-		return;
-	}
+	//if (bIsDefault && !POIStateStore.TryGetPad(Coord, Existing))
+	//{
+	//	return;
+	//}
 
 
-	//todo POIStateStore.SavePad ...?
-	// 발판 세 필드만 덮어쓴다 — 같은 엔트리에 들어있는 bBossKilled는 건드리지 않는다.
-	// (마을과 좀비마을은 서로 다른 중심 청크라 실제로 섞일 일은 없지만, 그래도 남의 필드는 안 만진다)
-	POIStateStore.SavePad(Coord, Pad->GetFilledAmount(), Pad->GetRequiredAmount(), Pad->IsConsumed());
+	//// (마을과 좀비마을은 서로 다른 중심 청크라 실제로 섞일 일은 없지만, 그래도 남의 필드는 안 만진다)
+	//POIStateStore.SavePad(Coord, Pad->GetFilledAmount(), Pad->GetRequiredAmount(), Pad->IsConsumed());
 
-	UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Filled %d / Required %d"),
-		Coord.X, Coord.Y, Pad->GetFilledAmount(), Pad->GetRequiredAmount());
+	//UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Filled %d / Required %d"),
+	//	Coord.X, Coord.Y, Pad->GetFilledAmount(), Pad->GetRequiredAmount());
 }

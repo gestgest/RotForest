@@ -108,8 +108,18 @@ protected:
     UTexture2D* AttackImage;
 
     UPROPERTY(EditAnywhere)
+    UTexture2D* AttackButtonImage;
+
+    UPROPERTY(EditAnywhere)
+    UTexture2D* BuyButtonImage;
+
+    UPROPERTY(EditAnywhere)
     UTexture2D* LockImage;
     
+    // 공격 버튼 안 아이콘. 건물 발판 위에서는 구매 아이콘
+    UPROPERTY(meta = (BindWidgetOptional))
+    UImage* AttackButtonIcon;
+
     
 
 
@@ -150,6 +160,9 @@ public:
 
     void UpdateCommandIcon(const bool bIsGathering);
     void ShowCommandLocked();
+    void SetAttackButtonBuyMode(bool bBuy);
+
+
     UButton* GetCommandButton() const { return CommandButton; }
 
     // 터치 조이스틱/공격 버튼을 보여줄지

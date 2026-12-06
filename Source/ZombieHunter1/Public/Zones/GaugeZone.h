@@ -49,6 +49,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category="GaugeZone")
 	FText ZoneTitle;
 
+
+	UPROPERTY()
+	AMyPlayer* CurrentPlayer = nullptr;
+
 	// [Variable]
 	UPROPERTY(EditAnywhere, meta = (ClampMin = "0"), Category = "GaugeZone")
 	int32 Cost = 5;
@@ -101,8 +105,6 @@ public:
 	FORCEINLINE bool IsConsumed() const { return bConsumed; }
 
 private:
-	UPROPERTY()
-	AMyPlayer* CurrentPlayer = nullptr;
 	
 	TWeakObjectPtr<ACombatCharacter> Npc;
 	float CooldownRemaining = 0.0f;

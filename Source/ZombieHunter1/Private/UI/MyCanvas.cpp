@@ -183,6 +183,15 @@ void UMyCanvas::ShowCommandLocked()
     }
 }
 
+void UMyCanvas::SetAttackButtonBuyMode(bool bBuy)
+{
+    UTexture2D* Image = bBuy ? BuyButtonImage : AttackButtonImage;
+    if (AttackButtonIcon && Image)
+    {
+        AttackButtonIcon->SetBrushFromTexture(Image);
+    }
+}
+
 // 화살표 tick 함수
 void UMyCanvas::UpdateBossArrow()
 {

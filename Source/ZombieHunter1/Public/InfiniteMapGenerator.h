@@ -9,12 +9,15 @@
 
 class UStaticMesh;
 class UMaterialInterface;
+
 class AStaticMeshActor;
 class APawn;
 class ANavMeshBoundsVolume;
 
 class AVillager;
 class AGuardCharacter;
+class AGaugeZone;
+
 class UJobComponent;
 
 
@@ -102,6 +105,8 @@ private:
 	void SpawnVillageFence(const FVector& Center, const TArray<FVector>& Gates, FMapChunk& Chunk);
 	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk);
 	void SpawnVillagers(const FVector& Center, FMapChunk& Chunk);
+	void SpawnBuildingZones(int32 MeshIndex, const FVector& Center, const FVector& StructureLoc, float StructureRadius, FMapChunk& Chunk);
+	void SpawnBuildingZone(TSubclassOf<AGaugeZone> ZoneClass, const FVector& Loc, const FRotator& Rot, FMapChunk& Chunk);
 	// void SpawnStructureNpc(int32 MeshIndex, const FVector& StructureLoc, float StructureRadius, float FrontYaw, FMapChunk& Chunk);
 	
 	void SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments);
@@ -211,6 +216,26 @@ protected:
 	//마을 중심 청크에 스폰할 발판 클래스
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
 	TSubclassOf<AActor> VillagePadClass;
+
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	TSubclassOf<AGaugeZone> BlacksmithZoneClass;
+
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	TSubclassOf<AGaugeZone> ShopBuyZoneClass;
+
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	TSubclassOf<AGaugeZone> ShopSellZoneClass;
+	
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	TSubclassOf<AGaugeZone> ChurchZoneClass;
+
+	// 건물 외곽에서 발판까지 (cm)
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	float BuildingZoneGap = 250.f;
+
+	// 상점 구매 판매 발판이 좌우로 벌어지는 거리
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	float ShopZoneSideOffset = 250.f;
 
 	//마을 경비병 클래스
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Guard")

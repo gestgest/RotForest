@@ -20,20 +20,9 @@ class ZOMBIEHUNTER1_API AItemSellZone : public AGaugeZone
 public:
 	AItemSellZone();
 
-	// 한 개 팔릴 때마다 재생
-	UPROPERTY(EditAnywhere, Category = "SellZone")
-	USoundBase* SellSound = nullptr;
+	// 성공 사운드는 GaugeZone에 있다.
 protected:
-	// 여기서 OutAmount는 판 갯수, 그냥 1임
-	virtual bool TryFillOnce(AMyPlayer* Player, int32& OutAmount) override;
-	virtual void HandleZoneFilled(AMyPlayer* Player) override;
-	virtual void OnPlayerEntered(AMyPlayer* Player) override;
-	virtual void OnPlayerExited(AMyPlayer* Player) override;
-
-private:
-	// 다 완료하면 판매 문구
-	void ShowSoldSummary(AMyPlayer * Player); 
-
-	int32 SoldCount = 0;
-	int32 SoldMoney = 0;
+	virtual int32 GetCostFor(AMyPlayer* Player) const override { return 0; }
+	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const override;
+	virtual void HandleInteract(AMyPlayer* Player) override;
 };

@@ -29,8 +29,9 @@ void ACompanionSpawnZone::HandleInteract(AMyPlayer* Player)
 {
 	if (UPartyComponent* Party = Player->GetParty())
 	{
-		Party-> RecruitCompanion(GetJobComponent());
+		Party->RecruitCompanion(GetJobComponent());
 	}
+
 }
 
 //ACompanionSpawnZone::

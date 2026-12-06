@@ -1,9 +1,14 @@
 ﻿#include "InfiniteMapGenerator.h"
+
 #include "Map/RoadMath.h"
+
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+
 #include "Zones/CompanionSpawnZone.h"
 #include "Zones/MoneyPadZone.h"
+#include "Zones/GaugeZone.h"
+
 #include "Characters/GuardCharacter.h"
 #include "Characters/Villager.h"
 
@@ -38,7 +43,7 @@ void AInfiniteMapGenerator::SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const 
 				FVillageState Saved;
 				if (POIStateStore.TryGetPad(POI.CenterChunk, Saved))
 				{
-					PadZone->RestorePadState(Saved.PaidMoney, Saved.MaxMoney, Saved.bConsumed);
+					PadZone->RestorePadState(Saved.MaxMoney, Saved.bConsumed);
 					UE_LOG(LogTemp, Log, TEXT("[POIState] 복원: 청크(%d, %d) Paid %d / Max %d"),
 						POI.CenterChunk.X, POI.CenterChunk.Y, Saved.PaidMoney, Saved.MaxMoney);
 				}
@@ -149,6 +154,53 @@ void AInfiniteMapGenerator::SpawnVillagers(const FVector& Center, FMapChunk& Chu
 	}
 }
 
+// 대장간(0) / 상점(1) / 교회(3) 앞에 기능 발판
+void AInfiniteMapGenerator::SpawnBuildingZones(int32 MeshIndex, const FVector& Center, const FVector& StructureLoc, float StructureRadius, FMapChunk& Chunk)
+{
+	const FVector ToPlaza = (Center - StructureLoc).GetSafeNormal2D();
+	const FVector Side(-ToPlaza.Y, ToPlaza.X, 0.f);
+	const FRotator Rotation = ToPlaza.Rotation();
+
+	const FVector Front = StructureLoc + ToPlaza * (StructureRadius + BuildingZoneGap) + FVector(0.f, 0.f, 100.f);
+
+	switch (MeshIndex)
+	{
+	case 0: // 대장간
+		SpawnBuildingZone(BlacksmithZoneClass, Front, Rotation, Chunk);
+		break;
+	case 1: // 상점
+		SpawnBuildingZone(ShopBuyZoneClass, Front + Side * ShopZoneSideOffset, Rotation, Chunk);
+		SpawnBuildingZone(ShopSellZoneClass, Front - Side * ShopZoneSideOffset, Rotation, Chunk);
+		break;
+	case 3: // 교회
+		SpawnBuildingZone(ChurchZoneClass, Front, Rotation, Chunk);
+		break;
+	default:
+		break;
+	}
+}
+
+
+void AInfiniteMapGenerator::SpawnBuildingZone(TSubclassOf<AGaugeZone> ZoneClass, const FVector& Loc, const FRotator& Rotation, FMapChunk& Chunk)
+{
+	if (!ZoneClass)
+	{
+		return;
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Params.Owner = this;
+
+	if (AGaugeZone* Gauge = GetWorld()->SpawnActor<AGaugeZone>(ZoneClass, Loc, Rotation, Params))
+	{
+#if WHIT_EDITOR
+		Zone->SetFolderPath(TEXT("Spawned/Map"));
+#endif
+		Chunk.SpawnedActors.Add(Gauge);
+	}
+}
+
 
 // 마을 외곽 링(반경 2400 — 영역 절반 3000 안쪽)에 구조물 6개.
 // 스폰존이 있는 북쪽(0°)과 그 반대쪽 남쪽(180°)은 비워서 마을 안팎으로 길이 뚫린 것처럼 보이게 한다.
@@ -204,7 +256,7 @@ void AInfiniteMapGenerator::SpawnVillageStructures(const FVector& Center, FMapCh
 		}
 
 		OutBuildings.Add({ Loc, RoadRadius });
-		// SpawnStructureNpc(Slot.MeshIndex, Loc, FrontRadius, Slot.Yaw, Chunk);
+		SpawnBuildingZones(Slot.MeshIndex, Center, Loc, FrontRadius, Chunk);
 	}
 }
 

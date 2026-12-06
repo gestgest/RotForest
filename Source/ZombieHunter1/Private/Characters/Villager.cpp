@@ -51,7 +51,7 @@ void AVillager::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (IsDead)
+	if (IsDead || !bWander)
 	{
 		return;
 	}

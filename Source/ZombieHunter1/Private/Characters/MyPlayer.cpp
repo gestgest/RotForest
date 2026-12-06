@@ -30,6 +30,9 @@
 #include "Animation/AnimInstance.h" //SetRootMotionMode, ERootMotionMode
 #include "Animation/AnimMontage.h" //공격 몽타주 길이
 
+#include "Zones/GaugeZone.h"
+
+#include "Components/BoxComponent.h"
 #include "Components/AudioComponent.h"
 
 #include "GameFramework/GameModeBase.h"
@@ -75,6 +78,14 @@ AMyPlayer::AMyPlayer()
     AutoAimComponent = CreateDefaultSubobject<UAutoAimComponent>(TEXT("AutoAim"));
     TopDownInput = CreateDefaultSubobject<UTopDownInputComponent>(TEXT("TopDownInput"));
 
+    // 내 앞 100cm => 크기 120x120
+    InteractSensor = CreateDefaultSubobject<UBoxComponent>(TEXT("InteractSensor"));
+    InteractSensor->SetupAttachment(RootComponent);
+    InteractSensor->SetRelativeLocation(FVector(100.0f, 0.0f, 0.0f));
+    InteractSensor->SetBoxExtent(FVector(60.0f, 60.0f, 90.0f));
+    InteractSensor->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
+    InteractSensor->SetGenerateOverlapEvents(true);
+
 	// 기본 직업: 전사. 에디터(BP)에서 DefaultJobClass를 바꾸면 다른 직업으로 시작한다.
 	DefaultJobClass = UWarriorJob::StaticClass();
 }
@@ -83,6 +94,9 @@ AMyPlayer::AMyPlayer()
 void AMyPlayer::BeginPlay()
 {
 	Super::BeginPlay();
+
+    InteractSensor->OnComponentBeginOverlap.AddDynamic(this, &AMyPlayer::OnInteractSensorBegin);
+    InteractSensor->OnComponentEndOverlap.AddDynamic(this, &AMyPlayer::OnInteractSensorEnd);
 
     OnTopDownMode();
 
@@ -141,6 +155,13 @@ void AMyPlayer::Tick(float DeltaTime)
     const FVector2D Move = Input.Move;
 
     AutoAimComponent->UpdateAutoTarget(GetAutoTargetRange());
+
+    const bool bInZone = IsValid(CurrentZone);
+    if (bInZone && Input.bAttackPressed)
+    {
+        CurrentZone->Interact(this);
+    }
+
     const FVector2D ButtonAim = GetAutoAimInput(Move, Input.bAttackHeld);
     const FVector2D Aim = ButtonAim.IsZero() ? Input.Aim : ButtonAim;
 
@@ -207,6 +228,46 @@ void AMyPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
         PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AMyPlayer::OnSkillPressed);
         PlayerInputComponent->BindKey(EKeys::Q, IE_Released, this, &AMyPlayer::OnSkillReleased);
     }
+}
+
+void AMyPlayer::OnInteractSensorBegin(UPrimitiveComponent* /*OVerlappedComp*/, AActor* /*OtherActor*/,
+    UPrimitiveComponent* /*OtherComp*/, int32 /*OtherBodyIndex*/,
+    bool /*bFromSweep*/, const FHitResult& /*Sweep*/)
+{
+    RefreshInteractTarget();
+}
+
+void AMyPlayer::OnInteractSensorEnd(UPrimitiveComponent* /*OverlappedComp*/, AActor* /*OtherActor*/,
+    UPrimitiveComponent* /*OtherComp*/, int32 /*OtherBodyIndex*/)
+{
+    RefreshInteractTarget();
+}
+
+void AMyPlayer::RefreshInteractTarget()
+{
+    TArray<AActor*> Overlapping;
+    InteractSensor->GetOverlappingActors(Overlapping);
+
+    AGaugeZone* Best = nullptr;
+    double BestDistSq = TNumericLimits<double>::Max();
+
+    for (AActor* Actor : Overlapping)
+    {
+        // Npc의 Owner = 그 npc를 스폰할 발판
+        AGaugeZone* Zone = Actor ? Cast<AGaugeZone>(Actor->GetOwner()) : nullptr;
+        if (!Zone || !Zone->IsInteractable())
+        {
+            continue;
+        }
+
+        const double DistSq = FVector::DistSquared(GetActorLocation(), Actor->GetActorLocation());
+        if (DistSq < BestDistSq)
+        {
+            BestDistSq = DistSq;
+            Best = Zone;
+        }
+    }
+    SetCurrentZone(Best);
 }
 
 void AMyPlayer::ShowNotification(const FText& Text, ENotifyType Type)
@@ -528,6 +589,40 @@ void AMyPlayer::OnBackPressed()
         CanvasWidget->ToggleExitPanel();
     }
 }
+
+void AMyPlayer::SetCurrentZone(AGaugeZone* Zone)
+{
+    if (CurrentZone == Zone)
+    {
+        return;
+    }
+
+    if (IsValid(CurrentZone))
+    {
+        CurrentZone->SetFocusedPlayer(nullptr);
+    }
+
+    CurrentZone = Zone;
+
+    if (CurrentZone)
+    {
+        // 정보전달 ex) 내 무기는 몇 강인지
+        CurrentZone->SetFocusedPlayer(this);
+    }
+    if (CanvasWidget)
+    {
+        CanvasWidget->SetAttackButtonBuyMode(CurrentZone != nullptr);
+    }
+}
+
+void AMyPlayer::ClearCurrentZone(AGaugeZone* Zone)
+{
+    if (CurrentZone == Zone)
+    {
+        SetCurrentZone(nullptr);
+    }
+}
+
 
 
 //////////////////////////////////      Property        //////////////////////////

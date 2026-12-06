@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -43,7 +43,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Villager")
 	float WalkSpeed = 150.0f;
 
-	/** 죽은 뒤 시체가 사라지기까지의 시간(초). */
+	// false면 제자리에 선다 (건물 NPC)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Villager")
+	bool bWander = true;
+
+	// 죽은 뒤 시체가 사라지기까지의 시간(초). 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Villager")
 	float CorpseLifeSpan = 3.0f;
 
