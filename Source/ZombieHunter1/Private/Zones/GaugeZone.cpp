@@ -190,6 +190,9 @@ void AGaugeZone::SpawnNpc()
 		return;
 	}
 
+	// 빙의 때 Owner가 AI 컨트롤러로 바뀌므로 발판으로 되돌림
+	Spawned->SetOwner(this);
+
 #if WITH_EDITOR
 	Spawned->SetFolderPath(TEXT("Spawned/Map"));
 #endif

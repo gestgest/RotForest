@@ -107,21 +107,18 @@ protected:
     UPROPERTY(EditAnywhere)
     UTexture2D* AttackImage;
 
+    // 대화 모드일 때 공격 버튼에 쓸 그림
     UPROPERTY(EditAnywhere)
-    UTexture2D* AttackButtonImage;
+    UTexture2D* TalkButtonImage;
 
     UPROPERTY(EditAnywhere)
-    UTexture2D* BuyButtonImage;
+    UTexture2D* TalkButtonPressedImage;
+
+    // 원래 공격 버튼 스타일 (대화 모드에서 돌아올 때)
+    FButtonStyle AttackButtonStyle;
 
     UPROPERTY(EditAnywhere)
     UTexture2D* LockImage;
-    
-    // 공격 버튼 안 아이콘. 건물 발판 위에서는 구매 아이콘
-    UPROPERTY(meta = (BindWidgetOptional))
-    UImage* AttackButtonIcon;
-
-    
-
 
 
     // 마우스 가장자리에서 띄울 거리

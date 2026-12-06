@@ -162,7 +162,7 @@ void AMyPlayer::Tick(float DeltaTime)
         CurrentZone->Interact(this);
     }
 
-    const FVector2D ButtonAim = GetAutoAimInput(Move, Input.bAttackHeld);
+    const FVector2D ButtonAim = GetAutoAimInput(Move, Input.bAttackHeld && !bInZone);
     const FVector2D Aim = ButtonAim.IsZero() ? Input.Aim : ButtonAim;
 
     DebugWalkSpeed(Move);

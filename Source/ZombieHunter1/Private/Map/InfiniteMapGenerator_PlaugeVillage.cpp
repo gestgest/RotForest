@@ -156,7 +156,7 @@ void AInfiniteMapGenerator::SpawnPlagueOverlay(const FVector& Center, FMapChunk&
 	const float Radius = GetVillageHalfExtent();
 	const float Base = FMath::Max(1.f, FloorMeshBaseSize); // 기본 큐브 사이즈
 	const FVector Scale(Radius * 2.f / Base, Radius * 2.f / Base, PlagueOverlayHeight / Base); // 땅 사이즈
-	const FVector Loc = Center + FVector(0.f, 0.f, PlagueOverlayHeight * 0.5f);
+	const FVector Loc = Center + FVector(0.f, 0.f, FloorThickness * 0.5f);
 
 	// 바닥 깔기
 	AStaticMeshActor* Overlay = SpawnObstacleMesh(FloorMesh, Loc, FRotator::ZeroRotator, Scale, PlagueOverlayMaterial);
