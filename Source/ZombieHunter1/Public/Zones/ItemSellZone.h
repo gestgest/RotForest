@@ -17,9 +17,6 @@ class ZOMBIEHUNTER1_API AItemSellZone : public AGaugeZone
 {
 	GENERATED_BODY()
 
-public:
-	AItemSellZone();
-
 	// 성공 사운드는 GaugeZone에 있다.
 protected:
 	virtual int32 GetCostFor(AMyPlayer* Player) const override { return 0; }

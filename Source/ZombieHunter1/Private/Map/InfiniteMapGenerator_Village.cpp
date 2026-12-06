@@ -194,8 +194,8 @@ void AInfiniteMapGenerator::SpawnBuildingZone(TSubclassOf<AGaugeZone> ZoneClass,
 
 	if (AGaugeZone* Gauge = GetWorld()->SpawnActor<AGaugeZone>(ZoneClass, Loc, Rotation, Params))
 	{
-#if WHIT_EDITOR
-		Zone->SetFolderPath(TEXT("Spawned/Map"));
+#if WITH_EDITOR
+		Gauge->SetFolderPath(TEXT("Spawned/Map"));
 #endif
 		Chunk.SpawnedActors.Add(Gauge);
 	}

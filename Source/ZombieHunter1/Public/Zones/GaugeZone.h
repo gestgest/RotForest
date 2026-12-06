@@ -31,6 +31,9 @@ public:
 	// 구매 키를 누른다면
 	void Interact(AMyPlayer* Player);
 
+	// 플레이어 센서가 이 NPC를 고르면 Player, 떠나면 nullptr
+	void SetFocusedPlayer(AMyPlayer* Player);
+
 	// 기존의 정보 복귀
 	void RestorePadState(int32 InCost, bool bInConsumed);
 

@@ -86,7 +86,7 @@ void AGaugeZone::Tick(float DeltaTime)
 
 void AGaugeZone::Interact(AMyPlayer* Player)
 {
-	if (IsValid(Player) || bConsumed || bDisabled)
+	if (!IsValid(Player) || bConsumed || bDisabled)
 	{
 		return;
 	}
@@ -128,6 +128,12 @@ void AGaugeZone::Interact(AMyPlayer* Player)
 	UpdateGaugeWidget();
 }
 
+void AGaugeZone::SetFocusedPlayer(AMyPlayer* Player)
+{
+	CurrentPlayer = Player;
+	UpdateGaugeWidget();
+}
+
 void AGaugeZone::RestorePadState(int32 InCost, bool bInConsumed)
 {
 	bConsumed = bInConsumed;
@@ -144,6 +150,14 @@ void AGaugeZone::UpdateGaugeWidget()
 	if (UZoneGaugeWidget* Gauge = Cast<UZoneGaugeWidget>(GaugeWidgetComp->GetWidget()))
 	{
 		Gauge->SetTitle(GetZoneTitle());
+		Gauge->SetCost(GetCostFor(CurrentPlayer));
+
+		Gauge->SetBarVisible(Cooldown > 0.f);
+		// 쿨타임이 있다면
+		if (Cooldown > 0.f)
+		{ 
+			Gauge->SetPercent(bConsumed ? 0.0f : 1.0f - CooldownRemaining / Cooldown);
+		}
 	}
 }
 
