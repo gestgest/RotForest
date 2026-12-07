@@ -51,7 +51,7 @@ void AInfiniteMapGenerator::SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const 
 		}
 
 		// 핵심 생성 함수들
-		SpawnVillageGuards(Center, Chunk);
+		SpawnVillageGuards(Center, Chunk, Stream);
 		SpawnVillagers(Center, Chunk);
 
 		TArray<FVillageBuilding> Buildings;
@@ -72,7 +72,7 @@ void AInfiniteMapGenerator::SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const 
 
 // 경비병: 발판 주변 고정 자리에 배치. 랜덤 산포가 아니라 고정 레이아웃 — 재생성돼도 항상 같은 그림.
 // 리더 없이 스폰하고 경비 모드를 켜서 "자리를 지키다 → 적 오면 교전 → 끝나면 복귀"로 동작.
-void AInfiniteMapGenerator::SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk)
+void AInfiniteMapGenerator::SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk, FRandomStream & Stream)
 {
 	if (!VillageGuardClass || VillageGuardCount <= 0)
 	{
@@ -81,8 +81,8 @@ void AInfiniteMapGenerator::SpawnVillageGuards(const FVector& Center, FMapChunk&
 
 	// 발판 대각선 네 모서리 자리 (VillageGuardCount만큼 앞에서부터 사용)
 	static const FVector2D GuardPosts[4] = {
-		FVector2D(450.f, 450.f), FVector2D(-450.f, -450.f),
-		FVector2D(450.f, -450.f), FVector2D(-450.f, 450.f),
+		FVector2D(1000.f, 1000.f), FVector2D(-1000.f, -1000.f),
+		FVector2D(1000.f, -1000.f), FVector2D(-1000.f, 1000.f),
 	};
 
 	const int32 Count = FMath::Min(VillageGuardCount, 4);
@@ -102,9 +102,10 @@ void AInfiniteMapGenerator::SpawnVillageGuards(const FVector& Center, FMapChunk&
 			continue;
 		}
 
-		if (VillageGuardJobs.Num() > 0 && VillageGuardJobs[i % VillageGuardJobs.Num()])
+		const int32 JobIndex = Stream.RandRange(0, VillageGuardJobs.Num() - 1);
+		if (VillageGuardJobs[JobIndex])
 		{
-			Guard->DefaultJobClass = VillageGuardJobs[i % VillageGuardJobs.Num()];
+			Guard->DefaultJobClass = VillageGuardJobs[JobIndex];
 		}
 		Guard->FinishSpawning(GuardTM);
 
@@ -146,7 +147,7 @@ void AInfiniteMapGenerator::SpawnVillagers(const FVector& Center, FMapChunk& Chu
 		}
 
 		// 배회 중심은 스폰 지점이 아니라 마을 중심 — 주민들이 마을 전체를 고루 돌아다닌다
-		Villager->HomeLocation = Center;
+		Villager->SetHomeLocation(Center);
 #if WITH_EDITOR
 		Villager->SetFolderPath(TEXT("Spawned/Map"));
 #endif

@@ -3,6 +3,7 @@
 #include "Zones/GaugeZone.h"
 
 #include "Characters/MyPlayer.h"
+#include "Characters/BuildingNpc.h"
 #include "Characters/CombatCharacter.h"
 
 #include "Components/BoxComponent.h"
@@ -86,7 +87,7 @@ void AGaugeZone::Tick(float DeltaTime)
 
 void AGaugeZone::Interact(AMyPlayer* Player)
 {
-	if (!IsValid(Player) || bConsumed || bDisabled)
+	if (!IsValid(Player) || bConsumed || !IsInteractable())
 	{
 		return;
 	}
@@ -221,4 +222,13 @@ void AGaugeZone::DisableZone()
 	}
 
 	GaugeWidgetComp->SetVisibility(false);
+}
+bool AGaugeZone::IsInteractable() const
+{
+	if (bDisabled)
+	{
+		return false;
+	}
+	const ABuildingNpc* BuildingNpc = Cast<ABuildingNpc>(Npc.Get());
+	return !BuildingNpc || BuildingNpc->CanTalk();
 }

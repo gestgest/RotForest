@@ -103,7 +103,7 @@ private:
 	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, TArray<FVillageBuilding>& OutBuildings);
 	void SpawnVillageRoads(const FVector& Center, const TArray<FVillageBuilding>& Buildings, const TArray<FVector>& Gates, FMapChunk& Chunk);
 	void SpawnVillageFence(const FVector& Center, const TArray<FVector>& Gates, FMapChunk& Chunk);
-	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk);
+	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream);
 	void SpawnVillagers(const FVector& Center, FMapChunk& Chunk);
 	void SpawnBuildingZones(int32 MeshIndex, const FVector& Center, const FVector& StructureLoc, float StructureRadius, FMapChunk& Chunk);
 	void SpawnBuildingZone(TSubclassOf<AGaugeZone> ZoneClass, const FVector& Loc, const FRotator& Rot, FMapChunk& Chunk);
@@ -248,7 +248,7 @@ protected:
 
 	// 마을 중심 청크에 배치할 경비병 수.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POIGuard", meta = (ClampMin = "0", ClampMax = "4"))
-	int32 VillageGuardCount = 2;
+	int32 VillageGuardCount = 3;
 
 	// 마을 주민(비전투 NPC) 클래스.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Villager")

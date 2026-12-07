@@ -156,6 +156,8 @@ void AMyPlayer::Tick(float DeltaTime)
 
     AutoAimComponent->UpdateAutoTarget(GetAutoTargetRange());
 
+    RefreshInteractTarget();
+
     const bool bInZone = IsValid(CurrentZone);
     if (bInZone && Input.bAttackPressed)
     {

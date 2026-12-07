@@ -102,7 +102,7 @@ protected:
 	
 
 public:
-	bool IsInteractable() const { return !bDisabled; }
+	bool IsInteractable() const;
 
 	FORCEINLINE int32 GetCost() const { return Cost; }
 	FORCEINLINE bool IsConsumed() const { return bConsumed; }
