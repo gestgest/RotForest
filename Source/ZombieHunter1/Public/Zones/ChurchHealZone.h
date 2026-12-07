@@ -1,0 +1,30 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Zones/GaugeZone.h"
+#include "ChurchHealZone.generated.h"
+
+class ACombatCharacter;
+class UNiagaraSystem;
+UCLASS()
+class ZOMBIEHUNTER1_API AChurchHealZone : public AGaugeZone
+{
+	GENERATED_BODY()
+
+public:
+	AChurchHealZone();
+
+protected:
+	UPROPERTY(EditAnywhere, Category = "Church")
+	UNiagaraSystem* HealEffect = nullptr;
+
+	// 성당. Cost = 다친 사람 1명당 가격. 결제하면 전원 HP 가득
+	virtual int32 GetCostFor(AMyPlayer* Player) const override;
+	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const override;
+	virtual void HandleInteract(AMyPlayer* Player) override;
+
+private:
+	void GetHealTargets(AMyPlayer* Player, TArray<ACombatCharacter*>& OutTargets) const;
+};

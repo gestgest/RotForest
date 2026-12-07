@@ -79,6 +79,7 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "GaugeZone|Npc")
 	FVector NpcOffset = FVector(0.0f, 0.0f, -8.0f);
+	bool bConsumed = false;
 
 	
 	// 이번에 내면 안됨
@@ -111,7 +112,6 @@ private:
 	
 	TWeakObjectPtr<ACombatCharacter> Npc;
 	float CooldownRemaining = 0.0f;
-	bool bConsumed = false;
 	bool bDisabled = false;
 
 };

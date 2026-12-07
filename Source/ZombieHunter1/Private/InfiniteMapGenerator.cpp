@@ -589,26 +589,38 @@ bool AInfiniteMapGenerator::RegisterChunkActor(const FIntPoint& ChunkCoord, AAct
 
 void AInfiniteMapGenerator::SetupFloor(const FVector & Center, FMapChunk & Chunk, FPOIInfo & POI, bool bIsPOIChunk)
 {
-	// POI 청크는 전용 머티리얼로 구분 (마을=파랑, 좀비마을=어두움)
-	UMaterialInterface* FloorMat = FloorMaterial;
-	if (bIsPOIChunk && POI.Type == EPOIType::Village && VillageFloorMaterial)
+	if (!FloorMesh)
 	{
-		FloorMat = VillageFloorMaterial;
+		return;
 	}
-	if (FloorMesh)
-	{
-		const float Base = FMath::Max(1.f, FloorMeshBaseSize);
-		const float XYScale = ChunkSize / Base;
-		const float ZScale = FloorThickness / Base;
-		const FVector FloorScale(XYScale, XYScale, ZScale);
-		const FVector FloorLoc = Center - FVector(0.f, 0.f, FloorThickness * 0.5f);
 
-		//바닥 깔기
-		if (AStaticMeshActor* Floor = SpawnObstacleMesh(FloorMesh, FloorLoc, FRotator::ZeroRotator, FloorScale, FloorMat))
+	UMaterialInterface* FloorMat = FloorMaterial;
+	float FloorSize = ChunkSize;
+
+	// 마을이라면 한번에 깔자
+	if (bIsPOIChunk && POI.Type == EPOIType::Village)
+	{
+		if (!POI.bIsCenter)
 		{
-			Chunk.SpawnedActors.Add(Floor);
+			return;
 		}
 
+		FloorSize = GetVillageHalfExtent() * 2.f;
+		if (VillageFloorMaterial)
+		{
+			FloorMat = VillageFloorMaterial;
+		}
+	}
+
+	const float Base = FMath::Max(1.f, FloorMeshBaseSize);
+	const float XYScale = FloorSize / Base;
+	const float ZScale = FloorThickness / Base;
+	const FVector FloorScale(XYScale, XYScale, ZScale);
+	const FVector FloorLoc = Center - FVector(0.f, 0.f, FloorThickness * 0.5f);
+
+	if (AStaticMeshActor* Floor = SpawnObstacleMesh(FloorMesh, FloorLoc, FRotator::ZeroRotator, FloorScale, FloorMat))
+	{
+		Chunk.SpawnedActors.Add(Floor);
 	}
 }
 
