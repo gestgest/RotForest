@@ -27,17 +27,17 @@ protected:
 	virtual FText GetZoneTitle() const override;
 
 
-	UPROPERTY(VisibleAnywhere, Category = "Shop")
+	UPROPERTY(EditAnywhere, Category = "Shop")
 	USkeletalMeshComponent* DisplayMesh;
 
-	UPROPERTY(VisibleAnywhere, Category = "Shop")
+	UPROPERTY(EditAnywhere, Category = "Shop")
 	TSubclassOf<AWeaponPickup> PickupClass;
 
 	// 여러 개의 무기
-	UPROPERTY(VisibleAnywhere, Category = "Shop")
+	UPROPERTY(EditAnywhere, Category = "Shop")
 	TArray<UWeaponDataAsset*> WeaponPool;
 
-	UPROPERTY(VisibleAnywhere, Category = "Shop")
+	UPROPERTY(EditAnywhere, Category = "Shop")
 	float BuyPriceMultiplier = 3.0f;
 
 private:
