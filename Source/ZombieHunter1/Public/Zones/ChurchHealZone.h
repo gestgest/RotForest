@@ -17,13 +17,17 @@ public:
 	AChurchHealZone();
 
 protected:
-	UPROPERTY(EditAnywhere, Category = "Church")
-	UNiagaraSystem* HealEffect = nullptr;
-
 	// 성당. Cost = 다친 사람 1명당 가격. 결제하면 전원 HP 가득
 	virtual int32 GetCostFor(AMyPlayer* Player) const override;
 	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const override;
 	virtual void HandleInteract(AMyPlayer* Player) override;
+
+	UPROPERTY(EditAnywhere, Category = "Church")
+	UNiagaraSystem* HealEffect = nullptr;
+
+	UPROPERTY(EditAnywhere, Category = "Church")
+	float HealEffectDuration = 1.0f;
+
 
 private:
 	void GetHealTargets(AMyPlayer* Player, TArray<ACombatCharacter*>& OutTargets) const;

@@ -39,8 +39,11 @@ class ZOMBIEHUNTER1_API UWeaponDataAsset : public UItemDataAsset
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+	UPROPERTY(EditAnywhere, Category = "Weapon")
 	int32 WeaponPower = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Weapon")
+	int32 UpgradePower = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	USkeletalMesh* Mesh = nullptr;

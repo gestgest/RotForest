@@ -51,7 +51,7 @@ void AWeaponShopZone::HandleInteract(AMyPlayer* Player)
 	// 발밑에 픽업으로 떨궈 줍기
 	const FTransform SpawnTM(Player->GetActorLocation());
 	AWeaponPickup* Pickup = GetWorld()->SpawnActorDeferred<AWeaponPickup>
-		(PickupClass, SpawnTM, this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		(PickupClass, SpawnTM, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
 	if (Pickup)
 	{

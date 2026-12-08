@@ -29,9 +29,9 @@ UHealerJob::UHealerJob()
 	JobType = EJobType::Healer;
 
 	Stats.MaxHP = 80;
-	Stats.Damage = 10;
+	Stats.Damage = 8;
 	Stats.Speed = 600;
-	Stats.AttackInterval = 2.0f;
+	Stats.AttackInterval = 1.5f;
 
 	ProjectileClass = AProjectile::StaticClass();
 }

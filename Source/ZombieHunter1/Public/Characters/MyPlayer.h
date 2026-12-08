@@ -53,7 +53,7 @@ public:
 	
 	
 	// 강화 발판 AWeaponUpgradeZone이 호출 => WeaponLevel 증가 + 현재 직업의 Damage 상승.
-	void UpgradeWeapon();
+	bool UpgradeWeapon();
 
 	void ShowNotification(const FText& Text, ENotifyType Type = ENotifyType::Gain);
 
@@ -78,15 +78,6 @@ private: //평범한 변수 및 함수
 	// 블루프린트에서 읽고 쓸 수 있는 Money 변수
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player|Stats", meta = (AllowPrivateAccess = "true"))
 	int32 Money;
-
-	// [Weapon]
-	// 강화 레벨
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
-	int32 WeaponLevel = 0;
-
-	// 데미지 증가량
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
-	int32 WeaponDamagePerLevel = 1;
 
 	UPROPERTY(EditAnywhere, Category = "Player|Stats", meta = (AllowPrivateAccess = "true", ClampMin="0.0", ClampMax="1.0"))
 	float KillAssistExpRatio = 0.5f;
@@ -283,14 +274,6 @@ private: //평범한 변수 및 함수
 	// 스킬 버튼 쿨타임 표시
 	void UpdateSkillUI();
 
-	UFUNCTION()
-	void OnInteractSensorBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
-		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep);
-
-	UFUNCTION()
-	void OnInteractSensorEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
-		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
-
 	// 센서에 닿은 npc중 가장 가까운 CurrentZone 갱신
 	void RefreshInteractTarget();
 
@@ -346,11 +329,8 @@ public: //Property Function
 	UFUNCTION(BlueprintCallable)
 	void AddMoney();
 	
-
 	// 판매처럼 한 번에 여러 개를 얻을 때
 	void GainMoney(int32 Amount);
-
-	int32 GetWeaponLevel() const { return WeaponLevel; }
 	
 
 

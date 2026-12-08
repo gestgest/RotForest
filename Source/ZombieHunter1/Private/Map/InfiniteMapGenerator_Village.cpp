@@ -81,8 +81,8 @@ void AInfiniteMapGenerator::SpawnVillageGuards(const FVector& Center, FMapChunk&
 
 	// 발판 대각선 네 모서리 자리 (VillageGuardCount만큼 앞에서부터 사용)
 	static const FVector2D GuardPosts[4] = {
-		FVector2D(1000.f, 1000.f), FVector2D(-1000.f, -1000.f),
-		FVector2D(1000.f, -1000.f), FVector2D(-1000.f, 1000.f),
+		FVector2D(1200.f, 1200.f), FVector2D(-1200.f, -1200.f),
+		FVector2D(1200.f, -1200.f), FVector2D(-1200.f, 1200.f),
 	};
 
 	const int32 Count = FMath::Min(VillageGuardCount, 4);

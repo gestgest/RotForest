@@ -39,11 +39,12 @@ void AMenuGameMode::BeginPlay()
 	{
 		PC->bShowMouseCursor = true;
 
-		FInputModeUIOnly InputMode;
+		FInputModeGameAndUI InputMode;
 		if (MenuWidget)
 		{
 			InputMode.SetWidgetToFocus(MenuWidget->TakeWidget()); // 게임패드/키보드 포커스
 		}
+		
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		PC->SetInputMode(InputMode);
 	}

@@ -19,6 +19,7 @@ protected:
 	int32 CostGrowth = 5;
 
 	virtual int32 GetCostFor(AMyPlayer* Player) const override;
+	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const override;
 	virtual void HandleInteract(AMyPlayer* Player) override;
 	virtual FText GetZoneTitle() const override;
 };

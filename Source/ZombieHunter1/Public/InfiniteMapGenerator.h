@@ -248,7 +248,7 @@ protected:
 
 	// 마을 중심 청크에 배치할 경비병 수.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POIGuard", meta = (ClampMin = "0", ClampMax = "4"))
-	int32 VillageGuardCount = 3;
+	int32 VillageGuardCount = 4;
 
 	// 마을 주민(비전투 NPC) 클래스.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Villager")

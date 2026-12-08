@@ -40,6 +40,10 @@ private:
 
 	UUserWidget* GetMainMenuWidget() const;
 
+	// 안드로이드 뒤로가기 / Esc. 직업 선택이면 메인으로, 메인이면 종료
+	void OnBackPressed();
+
+
 	UPROPERTY()
 	TObjectPtr<UUserWidget> JobSelectWidget;
 

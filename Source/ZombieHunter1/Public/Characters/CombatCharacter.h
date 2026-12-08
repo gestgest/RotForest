@@ -173,6 +173,9 @@ protected: //핵심 함수의 부품
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Weapon")
 	UWeaponDataAsset* EquippedWeapon = nullptr;
 
+	// 지금 든 무기의 강화 단계. 무기를 바꾸면 0
+	int32 EquippedWeaponLevel = 0;
+
 
 	/** 지금 장착 중인 손의 메시 컴포넌트. EquipWeaponInHand가 갱신한다.
 	 *  (궁수의 활 시위 애니처럼) 무기 메시를 직접 만져야 하는 직업이 이걸 집어간다. */
@@ -291,8 +294,15 @@ public: //Property
 	// 지금 장착 무기의 메시를 직업이 지정한 손에 다시 끼운다.
 	void RefreshWeaponMesh();
 
+	int32 GetEquippedWeaponLevel() const { return EquippedWeaponLevel; }
+	
+	// 든 무기를 1단계 강화. 무기가 없으면 false => 대체로 true다
+	bool UpgradeEquippedWeapon();
+
 	// 장착한 무기의 공격력. 무기가 없으면 0.
 	int32 GetEquippedWeaponPower() const;
+
+	void ResetEquippedWeaponLevel() { EquippedWeaponLevel = 0; }
 
 	UWeaponDataAsset* GetEquippedWeapon() const { return EquippedWeapon; }
 

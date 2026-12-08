@@ -299,6 +299,7 @@ bool ACombatCharacter::EquipWeaponItem(UWeaponDataAsset* Item)
 		return false;
 	}
 	EquippedWeapon = Item;   // 에셋 참조 — 픽업 액터가 사라져도 정의는 남는다.
+	EquippedWeaponLevel = 0;
 	RefreshWeaponMesh();     // 데이터가 바뀌었으니 손에 든 것도 갱신한다.
 	return true;
 }
@@ -320,9 +321,24 @@ bool ACombatCharacter::WantsWeaponItem(UWeaponDataAsset* Item) const
 	return Item->WeaponPower > GetEquippedWeaponPower();
 }
 
+bool ACombatCharacter::UpgradeEquippedWeapon()
+{
+	if (!EquippedWeapon)
+	{
+		return false;
+	}
+	EquippedWeaponLevel++;
+	return true;
+}
+
 int32 ACombatCharacter::GetEquippedWeaponPower() const
 {
-	return EquippedWeapon ? EquippedWeapon->WeaponPower : 0;
+	if (!EquippedWeapon)
+	{
+		return 0;
+	}
+
+	return EquippedWeapon->WeaponPower + EquippedWeaponLevel * EquippedWeapon->UpgradePower;
 }
 
 

@@ -6,6 +6,9 @@
 #include "Characters/MyPlayer.h"
 #include "Characters/Companion.h"
 #include "Characters/PartyComponent.h"
+
+#include "TimerManager.h"
+#include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 
 AChurchHealZone::AChurchHealZone()
@@ -43,12 +46,27 @@ void AChurchHealZone::HandleInteract(AMyPlayer* Player)
 	for (ACombatCharacter* Target : Targets)
 	{
 		Target->SetHP(Target->GetMaxHP());
-		UNiagaraFunctionLibrary::SpawnSystemAttached(HealEffect, Target->GetRootComponent(), 
-			NAME_None, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
+
+		if (!HealEffect)
+		{
+			continue;
+		}
+
+		const FVector Position(0.f, 0.f, -Target->GetSimpleCollisionHalfHeight() / 2);
+		UNiagaraComponent* Effect = UNiagaraFunctionLibrary::SpawnSystemAttached(HealEffect, Target->GetRootComponent(), 
+			NAME_None, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, true);
+
+		if (Effect && HealEffectDuration > 0.f)
+		{
+			FTimerHandle Handle;
+			Target->GetWorldTimerManager().SetTimer(
+				Handle, Effect, &UNiagaraComponent::Deactivate, // 시간이 되면 끄는 함수를 호출해줘
+				HealEffectDuration, false);
+		}
 	}
 
 	// 매세지
-	const FText Msg = FText::Format(FText::FromString(TEXT("{0}명을 치료했습니다.}")), Targets.Num());
+	const FText Msg = FText::Format(FText::FromString(TEXT("{0}명을 치료했습니다.")), Targets.Num());
 	Player->ShowNotification(Msg, ENotifyType::Gain);
 }
 

@@ -23,8 +23,8 @@ UWarriorJob::UWarriorJob()
 {
 	JobType = EJobType::Warrior;
 
-	Stats.MaxHP = 25;
-	Stats.Damage = 1;
+	Stats.MaxHP = 250;
+	Stats.Damage = 42;
 	Stats.Speed = 700;
 	Stats.AttackInterval = 0.6f;
 

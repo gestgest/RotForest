@@ -200,10 +200,6 @@ public:
 	// 직업 상태
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Job")
 	FJobStats Stats;
-
-	// 추가 데미지 => 게임이 끝나면 사라져야 하는 값
-	UPROPERTY(Transient, BlueprintReadOnly, Category = "Job|Combat")
-	int32 BonusWeaponDamage = 0;
 	
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Job|Combat")
 	int32 BonusLevelDamage = 0;
