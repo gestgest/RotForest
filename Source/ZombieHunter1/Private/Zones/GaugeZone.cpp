@@ -87,11 +87,16 @@ void AGaugeZone::Tick(float DeltaTime)
 
 void AGaugeZone::Interact(AMyPlayer* Player)
 {
-	if (!IsValid(Player) || bConsumed || !IsInteractable())
+	if (!IsValid(Player) || !IsInteractable())
 	{
 		return;
 	}
-	
+
+	if (bConsumed)
+	{
+		NotifyFail(Player, GetConsumedMsg());
+		return;
+	}
 	// 아 아직 쿨타임이 남았다면
 	if (CooldownRemaining > 0.0f)
 	{
@@ -151,7 +156,7 @@ void AGaugeZone::UpdateGaugeWidget()
 	if (UZoneGaugeWidget* Gauge = Cast<UZoneGaugeWidget>(GaugeWidgetComp->GetWidget()))
 	{
 		Gauge->SetTitle(GetZoneTitle());
-		Gauge->SetCost(GetCostFor(CurrentPlayer));
+		Gauge->SetCostText(GetCostText(CurrentPlayer));
 
 		Gauge->SetBarVisible(Cooldown > 0.f);
 		// 쿨타임이 있다면

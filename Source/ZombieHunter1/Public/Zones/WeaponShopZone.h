@@ -25,6 +25,7 @@ protected:
 	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const override;
 	virtual void HandleInteract(AMyPlayer* Player) override;
 	virtual FText GetZoneTitle() const override;
+	virtual FText GetConsumedMsg() const override;
 
 
 	UPROPERTY(EditAnywhere, Category = "Shop")

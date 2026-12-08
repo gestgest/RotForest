@@ -72,4 +72,9 @@ FText AWeaponShopZone::GetZoneTitle() const
 	return SaleWeapon->Name;
 }
 
+FText AWeaponShopZone::GetConsumedMsg() const
+{
+	return FText::FromString(TEXT("품절된 무기입니다."));
+}
+
 

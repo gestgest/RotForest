@@ -37,6 +37,17 @@ void AMenuDirector::BeginPlay()
 			JobSelectWidget->SetIsFocusable(true);
 		}
 	}
+
+	// 뒤로가기 키
+	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
+	{
+		EnableInput(PC);
+		if (InputComponent)
+		{
+			InputComponent->BindKey(EKeys::Android_Back, IE_Pressed, this, &AMenuDirector::OnBackPressed);
+		}
+	}
+
 }
 
 // 스위치
@@ -45,11 +56,6 @@ void AMenuDirector::SwitchTo(ACameraActor* Camera, UUserWidget* Show, UUserWidge
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	if (!PC)
 	{
-		EnableInput(PC);
-		if (InputComponent)
-		{
-			InputComponent->BindKey(EKeys::Android_Back, IE_Pressed, this, &AMenuDirector::OnBackPressed);
-		}
 		return;
 	}
 

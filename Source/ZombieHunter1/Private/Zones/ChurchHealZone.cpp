@@ -54,7 +54,7 @@ void AChurchHealZone::HandleInteract(AMyPlayer* Player)
 
 		const FVector Position(0.f, 0.f, -Target->GetSimpleCollisionHalfHeight() / 2);
 		UNiagaraComponent* Effect = UNiagaraFunctionLibrary::SpawnSystemAttached(HealEffect, Target->GetRootComponent(), 
-			NAME_None, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, true);
+			NAME_None, Position, FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, true);
 
 		if (Effect && HealEffectDuration > 0.f)
 		{

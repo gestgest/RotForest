@@ -28,7 +28,19 @@ void AItemSellZone::HandleInteract(AMyPlayer* Player)
 	{
 		return;
 	}
+	SoldMoney = Item->Price;
 	Player->GainMoney(SoldMoney);
 	const FText Msg = FText::Format(FText::FromString(TEXT("아이템을 팔아 {0}원을 받았습니다.")), SoldMoney);
 	Player->ShowNotification(Msg, ENotifyType::Gain);
+}
+
+FText AItemSellZone::GetCostText(AMyPlayer* Player) const
+{
+	const UInventoryComponent* Bag = Player ? Player->GetBag() : nullptr;
+
+	if (!Bag || Bag->GetItems().Num() == 0 || !Bag->GetItems().Last())
+	{
+		return FText::FromString(TEXT("-"));
+	}
+	return FText::Format(FText::FromString(TEXT("+{0}")), Bag->GetItems().Last()->Price);
 }

@@ -11,7 +11,6 @@ class UBoxComponent;
 class UStaticMeshComponent;
 
 
-// 밟으면 가방을 통째로 팔아 돈으로 바꾸는 발판.
 UCLASS()
 class ZOMBIEHUNTER1_API AItemSellZone : public AGaugeZone
 {
@@ -20,6 +19,7 @@ class ZOMBIEHUNTER1_API AItemSellZone : public AGaugeZone
 	// 성공 사운드는 GaugeZone에 있다.
 protected:
 	virtual int32 GetCostFor(AMyPlayer* Player) const override { return 0; }
+	virtual FText GetCostText(AMyPlayer* Player) const override;
 	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const override;
 	virtual void HandleInteract(AMyPlayer* Player) override;
 };

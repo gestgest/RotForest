@@ -264,7 +264,7 @@ bool AEnemy::hit()
 
 		// 아군(플레이어/동료)만 때린다 — 적(AEnemy)끼리는 무시. 둘 다 ACombatCharacter라 공용으로 처리.
 		ACombatCharacter* Victim = Cast<ACombatCharacter>(Hit.GetActor());
-		if (Victim && !Victim->GetIsDead() && Victim->TeamType == TeamType)
+		if (Victim && !Victim->GetIsDead() && Victim->TeamType != TeamType)
 		{
 			//UE_LOG(LogTemp, Log, TEXT("Hit Ally!"));
 			Victim->AddHP(-Damage);

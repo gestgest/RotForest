@@ -28,10 +28,10 @@ void UZoneGaugeWidget::SetTitle(const FText& Title)
 	}
 
 }
-void UZoneGaugeWidget::SetCost(int32 Cost)
+void UZoneGaugeWidget::SetCostText(const FText& Text)
 {
 	if (CostText)
 	{
-		CostText->SetText(FText::AsNumber(Cost));
+		CostText->SetText(Text);
 	}
 }

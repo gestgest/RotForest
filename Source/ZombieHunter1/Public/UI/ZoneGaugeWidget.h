@@ -28,5 +28,5 @@ public:
 	void SetPercent(float Percent);
 	void SetBarVisible(bool bVisible);
 	void SetTitle(const FText& Title);
-	void SetCost(int32 Cost);
+	void SetCostText(const FText& Text);
 };
