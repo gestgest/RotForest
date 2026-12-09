@@ -61,4 +61,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Menu")
 	void ShowMainMenu();
+
+
+	// 나가기 패널 열기. 패널이 없으면 바로 종료
+	UFUNCTION(BlueprintCallable, Category = "Menu")
+	void OpenExitPanel();
 };

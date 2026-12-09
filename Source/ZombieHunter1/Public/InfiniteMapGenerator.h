@@ -203,7 +203,7 @@ protected:
 
 	// 리전에 POI가 생길 확률(0~1).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI", meta = (ClampMin = "0.0", ClampMax = "1.0"))
-	float POIChance = 0.8f;
+	float POIChance = 0.5f;
 
 	// POI가 마을일 확률 (나머지는 역병마을).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI", meta = (ClampMin = "0.0", ClampMax = "1.0"))

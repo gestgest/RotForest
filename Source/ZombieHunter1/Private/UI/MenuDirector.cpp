@@ -123,7 +123,7 @@ void AMenuDirector::OnBackPressed()
 {
 	if (ExitPanel && ExitPanel->IsVisible())
 	{
-		ExitPanel->SetVisiblity(ESlateVisibility::Collapsed);
+		ExitPanel->SetVisibility(ESlateVisibility::Collapsed);
 		return;
 	}
 
@@ -133,6 +133,16 @@ void AMenuDirector::OnBackPressed()
 		return;
 	}
 
+	if (ExitPanel)
+	{
+		ExitPanel->SetVisibility(ESlateVisibility::Visible);
+		return;
+	}
+	UKismetSystemLibrary::QuitGame(this, UGameplayStatics::GetPlayerController(this, 0), EQuitPreference::Quit, false);
+}
+
+void AMenuDirector::OpenExitPanel()
+{
 	if (ExitPanel)
 	{
 		ExitPanel->SetVisibility(ESlateVisibility::Visible);
