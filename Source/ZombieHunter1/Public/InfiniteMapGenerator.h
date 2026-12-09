@@ -9,12 +9,17 @@
 
 class UStaticMesh;
 class UMaterialInterface;
+
 class AStaticMeshActor;
 class APawn;
 class ANavMeshBoundsVolume;
 
 class AVillager;
 class AGuardCharacter;
+class AGaugeZone;
+
+class UJobComponent;
+
 
 USTRUCT()
 struct FMapChunk // 한 청크가 스폰한 액터 묶음 
@@ -46,10 +51,18 @@ struct FPOIInfo
 struct FRoadSegment 
 {
 	FVector Start = FVector::ZeroVector;
-	FVector StartTangent = FVector::ZeroVector; // 휘어지는 정도
+	FVector StartTangent = FVector::ZeroVector; // 휘어지는 정도 => 적으면 직선, 중간은 곡선, 많으면 직각느낌
 	FVector End = FVector::ZeroVector;
 	FVector EndTangent = FVector::ZeroVector; // 휘어지는 정도
 	bool bOwned = false; // 중점이 이 청크 안 => 이 청크가 스폰
+	bool bGate = false; // 마을 끝 자락 입구인지
+};
+
+//APath 피하는 용도
+struct FVillageBuilding
+{
+	FVector Loc = FVector::ZeroVector;
+	float Radius = 0.f;
 };
 
 // 플레이어를 따라다니며 주변 청크를 동적으로 생성/제거하는 무한 맵 생성기.
@@ -76,9 +89,6 @@ private:
 	//청크가 생성될때 실행된다.
 	void SetupFloor(const FVector& Center, FMapChunk& Chunk, FPOIInfo& POI, bool bIsPOIChunk);
 
-
-	// 마을 외곽 구조물 배치 
-	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream);
 	AStaticMeshActor* SpawnObstacleMesh(UStaticMesh* Mesh, const FVector& Location,
 		const FRotator& Rotation, const FVector& Scale, UMaterialInterface* OverrideMat);
 
@@ -88,17 +98,28 @@ private:
 	void SpawnFog();
 	void UpdateFogToPlayer(const FIntPoint& CenterChunk);
 
+	// [마을]
 	void SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
-	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk);
+	void SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, TArray<FVillageBuilding>& OutBuildings);
+	void SpawnVillageRoads(const FVector& Center, const TArray<FVillageBuilding>& Buildings, const TArray<FVector>& Gates, FMapChunk& Chunk);
+	void SpawnVillageFence(const FVector& Center, const TArray<FVector>& Gates, FMapChunk& Chunk);
+	void SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream);
 	void SpawnVillagers(const FVector& Center, FMapChunk& Chunk);
+	void SpawnBuildingZones(int32 MeshIndex, const FVector& Center, const FVector& StructureLoc, float StructureRadius, FMapChunk& Chunk);
+	void SpawnBuildingZone(TSubclassOf<AGaugeZone> ZoneClass, const FVector& Loc, const FRotator& Rot, FMapChunk& Chunk);
+	// void SpawnStructureNpc(int32 MeshIndex, const FVector& StructureLoc, float StructureRadius, float FrontYaw, FMapChunk& Chunk);
 	
 	void SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments);
 	void SpawnRoad(const TArray<FRoadSegment>& Segments, FMapChunk& Chunk);
+	void SpawnVillageGates(const TArray<FRoadSegment>& Segments, FMapChunk& Chunk); // 마을 안에 있는 도로
+	void SpawnVillageLamps(const TArray<FVector>& Points, const TArray<FVillageBuilding>& Buildings, FMapChunk& Chunk);
+
 
 	// [역병마을]
 	void SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream);
 	void SpawnPlagueVillageObjects(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream, bool bIsCenter);
 	void SpawnPlagueCandle(const FVector& Center, FMapChunk& Chunk);
+	void SpawnPlagueOverlay(const FVector& Center, FMapChunk& Chunk);
 	AActor* SpawnDecoActor(TSubclassOf<AActor> ActorClass, const FVector& Location, const FRotator& Rotation);
 protected:
 	// [청크]
@@ -184,7 +205,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float POIChance = 0.8f;
 
-	// POI가 마을일 확률 (나머지는 좀비마을).
+	// POI가 마을일 확률 (나머지는 역병마을).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float VillageRatio = 0.8f;
 
@@ -192,51 +213,113 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI")
 	TObjectPtr<UMaterialInterface> VillageFloorMaterial;
 
-	// 좀비마을 청크의 바닥 머티리얼
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map|POI")
-	TObjectPtr<UMaterialInterface> ZombieVillageFloorMaterial;
-
 	//마을 중심 청크에 스폰할 발판 클래스
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
 	TSubclassOf<AActor> VillagePadClass;
 
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	TSubclassOf<AGaugeZone> BlacksmithZoneClass;
+
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	TSubclassOf<AGaugeZone> ShopBuyZoneClass;
+
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	TSubclassOf<AGaugeZone> ShopSellZoneClass;
+	
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	TSubclassOf<AGaugeZone> ChurchZoneClass;
+
+	// 건물 외곽에서 발판까지 (cm)
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	float BuildingZoneGap = 250.f;
+
+	// 상점 구매 판매 발판이 좌우로 벌어지는 거리
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Building")
+	float ShopZoneSideOffset = 250.f;
+
 	//마을 경비병 클래스
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Guard")
 	TSubclassOf<AGuardCharacter> VillageGuardClass;
 
+	UPROPERTY(EditAnywhere, Category = "Map|POI|Guard")
+	TArray<TSubclassOf<UJobComponent>> VillageGuardJobs;
+
+
+
 	// 마을 중심 청크에 배치할 경비병 수.
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI", meta = (ClampMin = "0", ClampMax = "4"))
-	int32 VillageGuardCount = 2;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POIGuard", meta = (ClampMin = "0", ClampMax = "4"))
+	int32 VillageGuardCount = 4;
 
 	// 마을 주민(비전투 NPC) 클래스.
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Villager")
 	TSubclassOf<AVillager> VillagerClass;
 
 	// 마을 중심 청크에 배치할 주민 수.
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI", meta = (ClampMin = "0", ClampMax = "6"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI|Villager", meta = (ClampMin = "0", ClampMax = "6"))
 	int32 VillagerCount = 3;
 
-	// 마을 외곽 링에 놓을 건축 구조물 후보 (랜덤)
+	// 마을 외곽 링에 놓을 건축 구조물 후보 => [0] 대장간, [1]상점, [2]선술집, [3]교회 [4]집 [5] 오두막. 사실 순서 안 지켜도 됨
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
 	TArray<TObjectPtr<UStaticMesh>> VillageStructureMeshes;
 
-	// 외곽 링 슬롯
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI", meta = (ClampMin = "0", ClampMax = "6"))
-	int32 VillageStructureCount = 6;
+	// 마을 입구 장식
+	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	UStaticMesh* VillageGatePostMesh = nullptr;
+	
+	// 입구 장식 간격
+	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	float VillageGatePostGap = 80.f;
 
+	// A* Path의 칸 크기
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (clampMin = "50"))
+	float VillageRoadCellSize = 200.f;
+
+	// 울타리 메시 =>길이 방향이 X축
+	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	TObjectPtr<UStaticMesh> VillageFenceMesh;
+
+	// 마을 경계에서 안쪽으로 들일 거리(cm)
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "0"))
+	float VillageFenceInset = 100.f;
+
+	// 입구에서 이 거리(cm) 안은 울타리를 비운다
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "0"))
+	float VillageFenceGateGap = 600.f;
+
+	UPROPERTY(EditAnywhere, Category = "Map|POI")
+	TSubclassOf<AActor> VillageLampClass;
+
+	// 등불 간격(cm)
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "200"))
+	float VillageLampSpacing = 900.f;
+
+	// 도로 가장자리에서 등불까지 거리(cm)
+	UPROPERTY(EditAnywhere, Category = "Map|POI", meta = (ClampMin = "0"))
+	float VillageLampRoadGap = 80.f;
+
+
+
+	// [역병마을]
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|POI")
 	TSubclassOf<AActor> BossClass;
 
 	// 촛불 BP
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillege")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillage")
 	TSubclassOf<AActor> PlagueVillageCandleClass;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillege", meta = (ClampMin = "0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillage", meta = (ClampMin = "0"))
 	int32 PlagueVillageCandleCount = 8;
 
 	// 결투장 반지름 =>1300이면 지름 26m
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillege", meta = (ClampMin = "0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Map|PlagueVillage", meta = (ClampMin = "0"))
 	float PlagueVillageCandleRadius = 1300.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Map|PlagueVillage")
+	TObjectPtr<UMaterialInterface> PlagueOverlayMaterial;
+
+	UPROPERTY(EditAnywhere, Category = "Map|PlagueVillage", meta = (ClampMin = "0.5"))
+	float PlagueOverlayHeight = 2.0f;
+
 
 
 	// [도로]
@@ -278,6 +361,13 @@ public:
 	bool RegisterChunkActor(const FIntPoint& ChunkCoord, AActor* Actor);
 
 private: // 잔잔바리 함수들 변수들
+
+
+	// POI 중심 청크 좌표 → 이번 판의 상태. 언로드 로드가 될 경우 되돌리는 정보가 있다.
+	UPROPERTY()
+	FPOIStateStore POIStateStore;
+
+
 	UPROPERTY()
 	TMap<FIntPoint, FMapChunk> LoadedChunks; // 현재 로드된 청크들 (좌표 → 스폰 액터들)
 
@@ -290,16 +380,13 @@ private: // 잔잔바리 함수들 변수들
 	UPROPERTY()
 	TObjectPtr<AActor> FogActor;
 
-	UPROPERTY(EditAnywhere, Category = "Map|PlaugeVillage")
+	UPROPERTY(EditAnywhere, Category = "Map|PlagueVillage")
 	TSubclassOf<AActor> PlagueVillageAudioClass;
 
 
 	UPROPERTY(EditAnywhere, Category = "Map|POI")
 	TSubclassOf<AActor> VillageAudioClass;
 
-	FIntPoint LastPlayerChunk = FIntPoint(MAX_int32, MAX_int32);
-	float TimeSinceUpdate = 0.f;
-	bool bHasGenerated = false;
 
 	// [풀]
 	UPROPERTY(EditAnywhere, Category = "Map|Grass")
@@ -324,7 +411,28 @@ private: // 잔잔바리 함수들 변수들
 	float GrassCullDistance = 5000.f;
 
 
-	
+	//[Debug]
+	// 안개 끄는 디버깅 변수
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
+	bool bDebugOffFog = false;
+
+
+	// 켜면 POI 청크 생성 시 경계 박스(마을=초록, 좀비마을=빨강)와 로그를 남긴다. 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
+	bool bDebugDrawPOI = true;
+
+	// 켜면 청크 생성/갱신을 전부 멈춤. 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
+	bool debugDisableGeneration = false;
+
+	FIntPoint LastPlayerChunk = FIntPoint(MAX_int32, MAX_int32);
+	float TimeSinceUpdate = 0.f;
+	bool bHasGenerated = false;
+
+
+
+
+
 	// [도로 함수]
 	// 도로 노드의 위치
 	FVector GetRoadNode(const FIntPoint& RegionCoord) const;
@@ -333,7 +441,7 @@ private: // 잔잔바리 함수들 변수들
 	void BuildRoadEdge(const FIntPoint& RegionA, const FIntPoint& RegionB, TArray<FVector>& OutPoints) const;
 
 	// 도로 조각들
-	void GetRoadSegmentsInChunk(const FIntPoint& Coord, TArray<FRoadSegment>& OutSegments) const;
+	TArray<FRoadSegment> GetRoadSegmentsInChunk(const FIntPoint& Coord) const;
 
 
 	// NavMeshBoundsVolume를 플레이어 위치로 옮기고 내비 시스템에 갱신을 통지
@@ -357,31 +465,17 @@ private: // 잔잔바리 함수들 변수들
 	 *  기본값 그대로면 저장 스킵 — 시드가 재생성하는 값은 기억할 필요 없다(delta만 저장). */
 	void SavePadStateIfChanged(const FIntPoint& Coord, class AMoneyPadZone* Pad);
 
-	/** POI 중심 청크 좌표 → 이번 판의 상태. 청크 언로드 시 저장하고 재생성 시 복원한다.
-	 *  기본값과 같은 상태는 저장하지 않으므로 "플레이어가 손댄 POI"만큼만 자란다. */
-	UPROPERTY()
-	FPOIStateStore POIStateStore;
+	// 마을 영역 절반(cm) =>3x3이면 3000
+	float GetVillageHalfExtent() const { return ChunkSize * (GetPOIRadiusInChunks() + 0.5f); }
 
-	//[Debug]
-	// 안개 끄는 디버깅 변수
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
-	bool bDebugOffFog = false;
-
-
-	// 켜면 POI 청크 생성 시 경계 박스(마을=초록, 좀비마을=빨강)와 로그를 남긴다. 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
-	bool bDebugDrawPOI = true;
-
-	// 켜면 청크 생성/갱신을 전부 멈춤. 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (AllowPrivateAccess = "true"), Category = "Debug")
-	bool debugDisableGeneration = false;
-
-
-
+	// 광장 반지름(cm) =>3x3이면 690
+	float GetVillagePlazaRadius() const { return GetVillageHalfExtent() * 0.23f; }
 	// bool PickPlagueLocation(FRandomStream& Stream, const FVector& Center, bool bIsCenter, FVector& OutLoc) const;
 	// void SpawnPlagueMeshes(bool bBlocking, FRandomStream& Stream, const FVector& Center, bool bIsCenter, FMapChunk& Chunk);
 	// AStaticMeshActor* SpawnDecoMesh(UStaticMesh * Mesh, const FVector& Location, const FRotator & Rotation, const FVector& Scale);
-	
-	
+
+
+	TArray<FVector> GetVillageGates(const FPOIInfo& POI);
+
 	
 };

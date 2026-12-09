@@ -76,6 +76,8 @@ FTopDownInput UTopDownInputComponent::Gather()
 	Input.Move = ApplyDeadzone(Larger(Larger(TouchMove, GamepadMove), MouseMove));
 	Input.Aim = ApplyDeadzone(Larger(GamepadAim, MouseAim));
 	Input.bAttackHeld = bAttackButtonHeld;
+	Input.bAttackPressed = bAttackPressedQueued;
+	bAttackPressedQueued = false;
 
 	// 커서가 찍은 땅의 정확한 위치
 	if (bLeftMouseHeld && bHasLastCursorPoint)
@@ -93,6 +95,7 @@ void UTopDownInputComponent::ReleaseAll()
 	bAttackButtonHeld = false;
 	bLeftMouseHeld = false;
 	bRightMouseHeld = false;
+	bAttackPressedQueued = false;
 }
 
 // 커서 방향 => 스틱 포맷
@@ -202,5 +205,9 @@ void UTopDownInputComponent::OnRightMousePressed() { bRightMouseHeld = true; }
 void UTopDownInputComponent::OnRightMouseReleased() { bRightMouseHeld = false; }
 
 void UTopDownInputComponent::OnMoveJoystickMoved(FVector2D Value) { TouchMove = Value; }
-void UTopDownInputComponent::OnAttackButtonPressed() { bAttackButtonHeld = true; }
+void UTopDownInputComponent::OnAttackButtonPressed() 
+{
+	bAttackButtonHeld = true; 
+	bAttackPressedQueued = true;
+}
 void UTopDownInputComponent::OnAttackButtonReleased() { bAttackButtonHeld = false; }

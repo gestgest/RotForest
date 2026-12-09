@@ -12,6 +12,13 @@ void UZoneGaugeWidget::SetPercent(float Percent)
 		GaugeBar->SetPercent(FMath::Clamp(Percent, 0.0f, 1.0f));
 	}
 }
+void UZoneGaugeWidget::SetBarVisible(bool bVisible)
+{
+	if (GaugeBar)
+	{
+		GaugeBar->SetVisibility(bVisible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+}
 
 void UZoneGaugeWidget::SetTitle(const FText& Title)
 {
@@ -21,10 +28,10 @@ void UZoneGaugeWidget::SetTitle(const FText& Title)
 	}
 
 }
-void UZoneGaugeWidget::SetCost(int32 Cost)
+void UZoneGaugeWidget::SetCostText(const FText& Text)
 {
 	if (CostText)
 	{
-		CostText->SetText(FText::AsNumber(Cost));
+		CostText->SetText(Text);
 	}
 }

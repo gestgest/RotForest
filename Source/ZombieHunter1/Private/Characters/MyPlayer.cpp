@@ -30,6 +30,9 @@
 #include "Animation/AnimInstance.h" //SetRootMotionMode, ERootMotionMode
 #include "Animation/AnimMontage.h" //공격 몽타주 길이
 
+#include "Zones/GaugeZone.h"
+
+#include "Components/BoxComponent.h"
 #include "Components/AudioComponent.h"
 
 #include "GameFramework/GameModeBase.h"
@@ -41,6 +44,7 @@
 #include "NavigationInvokerComponent.h"
 
 #include "Engine/SkeletalMesh.h"
+#include "Engine/OverlapResult.h" //대화 대상 찾기
 
 #include "Jobs/JobComponent.h"
 #include "Jobs/WarriorJob.h"
@@ -48,8 +52,8 @@
 
 #include "Characters/PartyComponent.h" //동료 파티(섭외·장비 배분)
 
-#include "ZombieGameInstance.h" //직업 선택 씬에서 고른 직업 읽기
-#include "ZombieSlayerGameMode.h" //사망 시 적 시간 정지(SetEnemiesFrozen)
+#include "ZombieGameInstance.h" // 직업 선택 씬에서 고른 직업 읽기
+#include "ZombieSlayerGameMode.h" // 사망 시 적 시간 정지(SetEnemiesFrozen)
 
 
 // 생성자
@@ -74,6 +78,15 @@ AMyPlayer::AMyPlayer()
     Bag = CreateDefaultSubobject<UInventoryComponent>(TEXT("Bag"));
     AutoAimComponent = CreateDefaultSubobject<UAutoAimComponent>(TEXT("AutoAim"));
     TopDownInput = CreateDefaultSubobject<UTopDownInputComponent>(TEXT("TopDownInput"));
+
+    // 내 앞 100cm => 크기 120x120
+    InteractSensor = CreateDefaultSubobject<UBoxComponent>(TEXT("InteractSensor"));
+    InteractSensor->SetupAttachment(RootComponent);
+    InteractSensor->SetRelativeLocation(FVector(100.0f, 0.0f, 0.0f));
+    InteractSensor->SetBoxExtent(FVector(60.0f, 60.0f, 90.0f));
+
+    InteractSensor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    InteractSensor->SetGenerateOverlapEvents(false);
 
 	// 기본 직업: 전사. 에디터(BP)에서 DefaultJobClass를 바꾸면 다른 직업으로 시작한다.
 	DefaultJobClass = UWarriorJob::StaticClass();
@@ -141,7 +154,16 @@ void AMyPlayer::Tick(float DeltaTime)
     const FVector2D Move = Input.Move;
 
     AutoAimComponent->UpdateAutoTarget(GetAutoTargetRange());
-    const FVector2D ButtonAim = GetAutoAimInput(Move, Input.bAttackHeld);
+
+    RefreshInteractTarget();
+
+    const bool bInZone = IsValid(CurrentZone);
+    if (bInZone && Input.bAttackPressed)
+    {
+        CurrentZone->Interact(this);
+    }
+
+    const FVector2D ButtonAim = GetAutoAimInput(Move, Input.bAttackHeld && !bInZone);
     const FVector2D Aim = ButtonAim.IsZero() ? Input.Aim : ButtonAim;
 
     DebugWalkSpeed(Move);
@@ -207,6 +229,42 @@ void AMyPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
         PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AMyPlayer::OnSkillPressed);
         PlayerInputComponent->BindKey(EKeys::Q, IE_Released, this, &AMyPlayer::OnSkillReleased);
     }
+}
+
+void AMyPlayer::RefreshInteractTarget()
+{
+    // 일단 Pawn만 찾기
+    TArray<FOverlapResult> Overlaps;
+    FCollisionObjectQueryParams ObjectParams(ECC_Pawn);
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(this);
+
+    GetWorld()->OverlapMultiByObjectType(Overlaps,
+        InteractSensor->GetComponentLocation(), InteractSensor->GetComponentQuat(),
+        ObjectParams, InteractSensor->GetCollisionShape(), Params);
+
+    AGaugeZone* Best = nullptr;
+    double BestDistSq = TNumericLimits<double>::Max();
+
+    for (const FOverlapResult& Overlap : Overlaps)
+    {
+        AActor* Actor = Overlap.GetActor();
+
+        AGaugeZone* Zone = Actor ? Cast<AGaugeZone>(Actor->GetOwner()) : nullptr;
+        if (!Zone || !Zone->IsInteractable())
+        {
+            continue;
+        }
+
+        const double DistSq = FVector::DistSquared(GetActorLocation(), Actor->GetActorLocation());
+        if (DistSq < BestDistSq)
+        {
+            BestDistSq = DistSq;
+            Best = Zone;
+        }
+    }
+
+    SetCurrentZone(Best);
 }
 
 void AMyPlayer::ShowNotification(const FText& Text, ENotifyType Type)
@@ -529,6 +587,40 @@ void AMyPlayer::OnBackPressed()
     }
 }
 
+void AMyPlayer::SetCurrentZone(AGaugeZone* Zone)
+{
+    if (CurrentZone == Zone)
+    {
+        return;
+    }
+
+    if (IsValid(CurrentZone))
+    {
+        CurrentZone->SetFocusedPlayer(nullptr);
+    }
+
+    CurrentZone = Zone;
+
+    if (CurrentZone)
+    {
+        // 정보전달 ex) 내 무기는 몇 강인지
+        CurrentZone->SetFocusedPlayer(this);
+    }
+    if (CanvasWidget)
+    {
+        CanvasWidget->SetAttackButtonBuyMode(CurrentZone != nullptr);
+    }
+}
+
+void AMyPlayer::ClearCurrentZone(AGaugeZone* Zone)
+{
+    if (CurrentZone == Zone)
+    {
+        SetCurrentZone(nullptr);
+    }
+}
+
+
 
 //////////////////////////////////      Property        //////////////////////////
 void AMyPlayer::AddMoney()
@@ -588,18 +680,16 @@ int32 AMyPlayer::GetExpToNextLevel() const
     return ExpBase + (Level - 1) * ExpGrowth;
 }
 
-void AMyPlayer::UpgradeWeapon()
+bool AMyPlayer::UpgradeWeapon()
 {
-    WeaponLevel++;
-
-    // 데미지는 직업 컴포넌트가 소유한다(검사 근접/궁수·마법사 발사체 모두 CurrentJob->Damage 사용).
-    if (CurrentJob)
+    // 대체로 true다.
+    if (!UpgradeEquippedWeapon())
     {
-        CurrentJob->BonusWeaponDamage += WeaponDamagePerLevel;
+        return false;
     }
 
-    OnWeaponUpgraded(WeaponLevel); // BP: 이펙트/사운드/무기 외형 교체
-
+    OnWeaponUpgraded(GetEquippedWeaponLevel()); // BP: 이펙트/사운드/무기 외형 교체
+    return true;
 }
 
 void AMyPlayer::UpdateExpUI()
@@ -663,12 +753,7 @@ void AMyPlayer::ReStart()
 
     SetHP(MaxHP);
     SetMoney(0);
-
-    // 무기 강화도 초기화 — 강화로 올린 만큼만 되돌린다(직업 기본 Damage는 보존). 유지하고 싶으면 삭제.
-    if (CurrentJob && WeaponLevel > 0)
-    {
-        CurrentJob->BonusWeaponDamage -= WeaponLevel * WeaponDamagePerLevel;
-    }
+    ResetEquippedWeaponLevel();
 
     if (Party)
     {
@@ -676,7 +761,6 @@ void AMyPlayer::ReStart()
     }
     RefreshCommandButton();
 
-    WeaponLevel = 0;
     //리스폰
     if (playerStart)
     {
@@ -875,6 +959,16 @@ void AMyPlayer::GiveKillExp(int32 Amount, ACombatCharacter * Killer)
     {
         Killer = this;
     }
+    // 파티 밖 사람이 잡으면 경험치 없음
+    ACompanion* KillerCompanion = Cast<ACompanion>(Killer);
+    const bool bPartyKill = (Killer == this) 
+        || (KillerCompanion && Party && Party->GetCompanions().Contains(KillerCompanion));
+
+    if (!bPartyKill)
+    {
+        return;
+    }
+
     const int32 AssistAmount = FMath::RoundToInt(Amount * KillAssistExpRatio);
 
     if (Killer == this)

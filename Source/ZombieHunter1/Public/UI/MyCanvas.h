@@ -107,11 +107,18 @@ protected:
     UPROPERTY(EditAnywhere)
     UTexture2D* AttackImage;
 
+    // 대화 모드일 때 공격 버튼에 쓸 그림
+    UPROPERTY(EditAnywhere)
+    UTexture2D* TalkButtonImage;
+
+    UPROPERTY(EditAnywhere)
+    UTexture2D* TalkButtonPressedImage;
+
+    // 원래 공격 버튼 스타일 (대화 모드에서 돌아올 때)
+    FButtonStyle AttackButtonStyle;
+
     UPROPERTY(EditAnywhere)
     UTexture2D* LockImage;
-    
-    
-
 
 
     // 마우스 가장자리에서 띄울 거리
@@ -150,6 +157,9 @@ public:
 
     void UpdateCommandIcon(const bool bIsGathering);
     void ShowCommandLocked();
+    void SetAttackButtonBuyMode(bool bBuy);
+
+
     UButton* GetCommandButton() const { return CommandButton; }
 
     // 터치 조이스틱/공격 버튼을 보여줄지

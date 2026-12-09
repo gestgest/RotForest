@@ -14,8 +14,6 @@ class ZOMBIEHUNTER1_API AGuardCharacter : public AAllyCharacter
 protected:
 	virtual void MoveToAnchor() override; // Tick
 	
-
-
 	// 지킬 위치(월드).
 	UPROPERTY(BlueprintReadWrite, Category = "Guard")
 	FVector HomeLocation = FVector::ZeroVector;

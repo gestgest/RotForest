@@ -6,34 +6,32 @@
 #include "ZombieGameInstance.h"
 #include "Engine/Engine.h"
 
-
-bool ACompanionSpawnZone::TryFillOnce(AMyPlayer * Player, int32 & OutAmount)
+bool ACompanionSpawnZone::CanInteract(AMyPlayer* Player, FText& OutFailMsg) const
 {
-
 	UPartyComponent* Party = Player ? Player->GetParty() : nullptr;
 	if (!Party)
 	{
 		return false;
 	}
 
+	// e동료가 꽉 찼다면
 	if (!Party->CanRecruit(GetWorld()))
 	{
-		NotifyFailOnce(Player, FText::FromString(TEXT("동료 인원이 가득 찼습니다.")));
+		OutFailMsg = FText::FromString(TEXT("동료 인원이 가득 찼습니다."));
 		return false;
 	}
-	return Super::TryFillOnce(Player, OutAmount);
+	return true;
+
 }
 
-void ACompanionSpawnZone::HandleZoneFilled(AMyPlayer* Player)
+// 동료 모집
+void ACompanionSpawnZone::HandleInteract(AMyPlayer* Player)
 {
-	UPartyComponent* Party = Player ? Player->GetParty() : nullptr;
-	if (!Party)
+	if (UPartyComponent* Party = Player->GetParty())
 	{
-		return;
+		Party->RecruitCompanion(GetJobComponent());
 	}
 
-
-	Party->RecruitCompanion(GetJobComponent());
 }
 
 //ACompanionSpawnZone::

@@ -2,18 +2,39 @@
 
 #include "Zones/WeaponUpgradeZone.h"
 #include "Characters/MyPlayer.h"
-#include "Engine/Engine.h"
 
-void AWeaponUpgradeZone::HandleZoneFilled(AMyPlayer* Payer)
+int32 AWeaponUpgradeZone::GetCostFor(AMyPlayer* Player) const
 {
-	Payer->UpgradeWeapon();
+	const int32 Level = Player ? Player->GetEquippedWeaponLevel() : 0;
+	return Cost + CostGrowth * Level;
+}
 
-	// 다음 강화는 더 비싸게 — CompleteZone이 게이지를 이미 리셋한 뒤라 안전하다.
-	RequiredAmount += CostGrowth;
+void AWeaponUpgradeZone::HandleInteract(AMyPlayer* Player)
+{
+	Player->UpgradeWeapon();
 
-	if (GEngine)
+	const FText Msg = FText::Format(FText::FromString(TEXT("무기를 +{0}강으로 강화했습니다.")), Player->GetEquippedWeaponLevel());
+	Player->ShowNotification(Msg, ENotifyType::Gain);
+}
+
+bool AWeaponUpgradeZone::CanInteract(AMyPlayer* Player, FText& OutFailMsg) const
+{
+	if (!Player || !Player->GetEquippedWeapon())
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.5f, FColor::Yellow,
-			FString::Printf(TEXT("[UpgradeZone] 무기 강화 완료! (다음 비용 %d원)"), RequiredAmount));
+		OutFailMsg = FText::FromString(TEXT("강화할 무기가 없습니다."));
+		return false;
 	}
+	return true;
+}
+
+// 스폰존 위에 정보 띄우는?
+FText AWeaponUpgradeZone::GetZoneTitle() const
+{
+	if (!CurrentPlayer)
+	{
+		return Super::GetZoneTitle();
+	}
+
+	const int Level = CurrentPlayer->GetEquippedWeaponLevel();
+	return FText::Format(FText::FromString(TEXT("강화 +{0} → +{1}")), Level, Level + 1);
 }

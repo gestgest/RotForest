@@ -8,22 +8,25 @@
 #include "MyPlayer.generated.h"
 
 
-class USpringArmComponent;
-class UCameraComponent;
 class UAnimMontage;
-class UNavigationInvokerComponent;
-class UTexture2D;
-class UJobComponent;
+class UBoxComponent;
+class UCameraComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
-class UPartyComponent;
-class UInventoryComponent;
+class USpringArmComponent;
+class UTexture2D;
 class UMaterialInterface;
 class UNiagaraSystem;
 class USoundBase;
-class UAutoAimComponent;
 class UMaterialParameterCollection;
+class UNavigationInvokerComponent;
+
+class UJobComponent;
+class UPartyComponent;
+class UInventoryComponent;
+class UAutoAimComponent;
 class UTopDownInputComponent;
+class AGaugeZone;
 
 UCLASS()
 class ZOMBIEHUNTER1_API AMyPlayer : public ACombatCharacter
@@ -50,7 +53,9 @@ public:
 	
 	
 	// 강화 발판 AWeaponUpgradeZone이 호출 => WeaponLevel 증가 + 현재 직업의 Damage 상승.
-	void UpgradeWeapon();
+	bool UpgradeWeapon();
+
+	void ShowNotification(const FText& Text, ENotifyType Type = ENotifyType::Gain);
 
 	// 파라미터 이름은 bDead — 베이스(ACombatCharacter)의 IsDead 멤버와 겹치면 UHT가 shadowing 에러를 냄.
 	UFUNCTION(BlueprintImplementableEvent, Category = "Player")
@@ -73,15 +78,6 @@ private: //평범한 변수 및 함수
 	// 블루프린트에서 읽고 쓸 수 있는 Money 변수
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player|Stats", meta = (AllowPrivateAccess = "true"))
 	int32 Money;
-
-	// [Weapon]
-	// 강화 레벨
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
-	int32 WeaponLevel = 0;
-
-	// 데미지 증가량
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
-	int32 WeaponDamagePerLevel = 1;
 
 	UPROPERTY(EditAnywhere, Category = "Player|Stats", meta = (AllowPrivateAccess = "true", ClampMin="0.0", ClampMax="1.0"))
 	float KillAssistExpRatio = 0.5f;
@@ -187,6 +183,13 @@ private: //평범한 변수 및 함수
 	UPROPERTY(VisibleAnywhere, Category = "Input")
 	UTopDownInputComponent* TopDownInput;
 
+	UPROPERTY()
+	AGaugeZone* CurrentZone  = nullptr;
+
+	UPROPERTY(VisibleAnywhere, Category="Interact")
+	UBoxComponent* InteractSensor;
+
+
 	// [레벨업]
 	UPROPERTY(EditAnywhere, Category = "Player|Levelup")
 	UNiagaraSystem* LevelUpEffect = nullptr;
@@ -271,6 +274,9 @@ private: //평범한 변수 및 함수
 	// 스킬 버튼 쿨타임 표시
 	void UpdateSkillUI();
 
+	// 센서에 닿은 npc중 가장 가까운 CurrentZone 갱신
+	void RefreshInteractTarget();
+
 
 	// [Debug]
 	// 속도 체크
@@ -278,6 +284,12 @@ private: //평범한 변수 및 함수
 
 
 public: //Property Function
+
+	// 건물 발판이 들어올 때 / 나갈 때 호출 => 공격 버튼 이미지 수정 관련
+	void SetCurrentZone(AGaugeZone* Zone);
+	void ClearCurrentZone(AGaugeZone* Zone);
+
+
 	// Boss에서 Player의 canvas 찾기용
 	UMyCanvas* GetCanvasWidget() const { return CanvasWidget; }
 
@@ -317,12 +329,9 @@ public: //Property Function
 	UFUNCTION(BlueprintCallable)
 	void AddMoney();
 	
-
 	// 판매처럼 한 번에 여러 개를 얻을 때
 	void GainMoney(int32 Amount);
 	
-
-	void ShowNotification(const FText& Text, ENotifyType Type = ENotifyType::Gain);
 
 
 	// 하체 yaw 오프셋(도). AnimInstance(UCombatAnimInstance)가 매 프레임 읽는다.

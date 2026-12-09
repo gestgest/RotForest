@@ -250,12 +250,21 @@ bool AEnemy::hit()
 			2.0f
 		);
 	}
-
-	for (const FHitResult& hit : hitResults)
+	
+	TSet<AActor*> HitActors;
+	for (const FHitResult& Hit : hitResults)
 	{
+		// 한 캐릭터는 한 공격
+		bool bAlreadyHit = false;
+		HitActors.Add(Hit.GetActor(), &bAlreadyHit);
+		if (bAlreadyHit)
+		{
+			continue;
+		}
+
 		// 아군(플레이어/동료)만 때린다 — 적(AEnemy)끼리는 무시. 둘 다 ACombatCharacter라 공용으로 처리.
-		ACombatCharacter* Victim = Cast<ACombatCharacter>(hit.GetActor());
-		if (Victim && !Victim->GetIsDead() && !Victim->IsA(AEnemy::StaticClass()))
+		ACombatCharacter* Victim = Cast<ACombatCharacter>(Hit.GetActor());
+		if (Victim && !Victim->GetIsDead() && Victim->TeamType != TeamType)
 		{
 			//UE_LOG(LogTemp, Log, TEXT("Hit Ally!"));
 			Victim->AddHP(-Damage);

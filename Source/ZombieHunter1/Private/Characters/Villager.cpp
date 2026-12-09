@@ -1,10 +1,15 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Characters/Villager.h"
-#include "AIController.h"
-#include "NavigationSystem.h"
+#include "Characters/CombatRegistrySubsystem.h"
+
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Kismet/GameplayStatics.h"
+
+#include "EngineUtils.h"
+#include "AIController.h"
+#include "NavigationSystem.h"
 
 AVillager::AVillager()
 {
@@ -42,9 +47,7 @@ void AVillager::BeginPlay()
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
-
-	// 첫 이동 시점을 랜덤 분산 — 주민 여럿이 동시에 일제히 걷기 시작하는 부자연스러움 방지
-	WaitRemaining = FMath::FRandRange(0.0f, WaitTimeMax);
+	OnHPChanged.AddUObject(this, &AVillager::OnSelfHPChanged);
 }
 
 void AVillager::Tick(float DeltaTime)
@@ -56,41 +59,24 @@ void AVillager::Tick(float DeltaTime)
 		return;
 	}
 
-	// 이동 중에는 대기 타이머를 세지 않는다 — "도착한 뒤부터" 기다렸다가 다음 목적지를 고른다
-	if (GetVelocity().SizeSquared2D() > 25.0f)
+	// 도망 중인 경우
+	if (bFleeing)
 	{
+		FleeRemaining -= DeltaTime;
+		if (FleeRemaining > 0.f)
+		{
+			return;
+		}
+		
+		bFleeing = false;
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+		OnFleeEnded();
 		return;
 	}
 
-	WaitRemaining -= DeltaTime;
-	if (WaitRemaining <= 0.0f)
-	{
-		PickNewWanderPoint();
-		WaitRemaining = FMath::FRandRange(WaitTimeMin, WaitTimeMax);
-	}
+	UpdateBehavior(DeltaTime);
 }
 
-void AVillager::PickNewWanderPoint()
-{
-	if (!AICon)
-	{
-		return;
-	}
-
-	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-	if (!NavSys)
-	{
-		return;
-	}
-
-	// 배회 중심은 자기 위치가 아니라 HomeLocation — 배회가 누적돼도 마을 밖으로 새어나가지 않는다
-	FNavLocation Out;
-	if (NavSys->GetRandomReachablePointInRadius(HomeLocation, WanderRadius, Out))
-	{
-		AICon->MoveToLocation(Out.Location, 50.0f);
-	}
-	// 실패하면(NavMesh 미생성 등) 이번 턴은 건너뛰고 다음 대기 후 재시도
-}
 
 void AVillager::OnDeath()
 {
@@ -114,4 +100,68 @@ void AVillager::OnDeath()
 	}
 
 	SetLifeSpan(CorpseLifeSpan);
+}
+
+void AVillager::OnSelfHPChanged(int32 NewHP, int32 Delta)
+{
+	// 한대 맞은 경우
+	if (Delta < 0 && NewHP > 0)
+	{
+		StartFlee();
+	}
+}
+
+// 도망 시작
+void AVillager::StartFlee()
+{
+	if (!AICon)
+	{
+		return;
+	}
+
+	bFleeing = true;
+	FleeRemaining = FleeDuration;
+
+	FVector RunDir = GetActorLocation() - FindFleeFrom();
+	RunDir.Z = 0.0f;
+	if (!RunDir.Normalize())
+	{
+		// 보는 방향 정반대로
+		RunDir = -GetActorForwardVector();
+	}
+
+	const FVector Target = GetActorLocation() + RunDir * FleeDistance;
+
+	// nav
+	FNavLocation OnNav;
+	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	if (NavSys && NavSys->ProjectPointToNavigation(Target, OnNav, FVector(300.f, 300.f, 300.f)))
+	{
+		// 50 정도 오차면 그냥 도착
+		AICon->MoveToLocation(OnNav.Location, 50.f); 
+	}
+	else
+	{
+		AICon->MoveToLocation(Target, 50.f);
+	}
+}
+
+// 적 있는 위치
+FVector AVillager::FindFleeFrom() const
+{
+	const FVector MyLocation = GetActorLocation();
+
+	if (const UCombatRegistrySubsystem* Registry = GetWorld()->GetSubsystem<UCombatRegistrySubsystem>())
+	{
+		if (const ACombatCharacter* Nearest = Registry->FindNearestOfEnemy(MyLocation, ETeam::Enemy, FleeScanRadius))
+		{
+			return Nearest->GetActorLocation();
+		}
+	}
+
+	if (const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
+	{
+		return Player->GetActorLocation();
+	}
+	return MyLocation; 
 }

@@ -20,10 +20,11 @@ class ZOMBIEHUNTER1_API ACompanionSpawnZone : public AMoneyPadZone
 
 
 protected:
-	virtual bool TryFillOnce(AMyPlayer* Player, int32& OutAmount) override;
+	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const override;
 
-	// 게이지 완성 → 동료 소환
-	virtual void HandleZoneFilled(AMyPlayer* Player) override;
+	// 결제 성공 → 동료 소환
+	virtual void HandleInteract(AMyPlayer* Player) override;
+
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Mesh")
 	USkeletalMeshComponent* IconMeshComp = nullptr;

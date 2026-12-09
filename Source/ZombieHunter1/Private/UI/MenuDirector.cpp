@@ -8,9 +8,12 @@
 
 #include "Camera/CameraActor.h"
 
+#include "Components/InputComponent.h"
+
 #include "GameFramework/PlayerController.h"
 
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h" //QuitGame
 
 
 // Sets default values
@@ -34,6 +37,17 @@ void AMenuDirector::BeginPlay()
 			JobSelectWidget->SetIsFocusable(true);
 		}
 	}
+
+	// 뒤로가기 키
+	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
+	{
+		EnableInput(PC);
+		if (InputComponent)
+		{
+			InputComponent->BindKey(EKeys::Android_Back, IE_Pressed, this, &AMenuDirector::OnBackPressed);
+		}
+	}
+
 }
 
 // 스위치
@@ -63,7 +77,7 @@ void AMenuDirector::SwitchTo(ACameraActor* Camera, UUserWidget* Show, UUserWidge
 		// 위젯을 게임 화면 위에 표시
 		Show->AddToViewport();
 
-		FInputModeUIOnly InputMode;
+		FInputModeGameAndUI InputMode;
 
 		//Show->TakeWidget() => slate 변환기 => slate란 코
 		InputMode.SetWidgetToFocus(Show->TakeWidget());
@@ -72,12 +86,25 @@ void AMenuDirector::SwitchTo(ACameraActor* Camera, UUserWidget* Show, UUserWidge
 	}
 }
 
+void AMenuDirector::OnBackPressed()
+{
+	if (JobSelectWidget && JobSelectWidget->IsInViewport())
+	{
+		ShowMainMenu();
+		return;
+	}
+	// 메인메뉴면 나가기
+	UKismetSystemLibrary::QuitGame(this, UGameplayStatics::GetPlayerController(this, 0), EQuitPreference::Quit, false);
+}
+
 
 void AMenuDirector::ShowJobSelect()
 {
 	// 메인 메뉴 => 직업 선택 UI
 	SwitchTo(JobSelectCamera, JobSelectWidget, GetMainMenuWidget());
 }
+
+
 
 void AMenuDirector::ShowMainMenu()
 {

@@ -19,6 +19,10 @@ void UMyCanvas::NativeConstruct()
     Super::NativeConstruct();
 
     // Deathpanel, ExitPanel 미리 숨기기
+    if (AttackButton)
+    {
+        AttackButtonStyle = AttackButton->GetStyle();
+    }
     if (DeathPanel)
     {
         DeathPanel->SetVisibility(ESlateVisibility::Collapsed);
@@ -181,6 +185,26 @@ void UMyCanvas::ShowCommandLocked()
     {
         CommandIcon->SetBrushFromTexture(LockImage);
     }
+}
+
+void UMyCanvas::SetAttackButtonBuyMode(bool bBuy)
+{
+    if (!AttackButton)
+    {
+        return;
+    }
+
+    if (!bBuy || !TalkButtonImage)
+    {
+        AttackButton->SetStyle(AttackButtonStyle);
+        return;
+    }
+
+    FButtonStyle TalkStyle = AttackButtonStyle;
+    TalkStyle.Normal.SetResourceObject(TalkButtonImage);
+    TalkStyle.Hovered.SetResourceObject(TalkButtonImage);
+    TalkStyle.Pressed.SetResourceObject(TalkButtonPressedImage ? TalkButtonPressedImage : TalkButtonImage);
+    AttackButton->SetStyle(TalkStyle);
 }
 
 // 화살표 tick 함수

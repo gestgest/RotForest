@@ -88,7 +88,7 @@ int32 UJobComponent::GetDamage() const
 {
 	const int32 WeaponPower = OwnerCharacter ? OwnerCharacter->GetEquippedWeaponPower() : 0;
 
-	return Stats.Damage + BonusWeaponDamage + WeaponPower + BonusLevelDamage;
+	return Stats.Damage +  WeaponPower + BonusLevelDamage;
 }
 
 USkeletalMesh* UJobComponent::GetDefaultWeaponMesh() const

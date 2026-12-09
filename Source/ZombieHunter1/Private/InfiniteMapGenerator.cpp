@@ -15,17 +15,15 @@
 
 #include "DrawDebugHelpers.h" // POI 청크 디버그 박스
 
-#include "Zones/CompanionSpawnZone.h"
 #include "Zones/MoneyPadZone.h" // 마을 발판 상태 저장/복원
 
-#include "Characters/GuardCharacter.h" // 마을 경비병
-#include "Characters/Villager.h" // 마을 주민 (비전투 배회 NPC)
 #include "Characters/Boss.h" 
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/SplineMeshComponent.h"
+
+#include "Map/RoadMath.h"
 
 //초기
 AInfiniteMapGenerator::AInfiniteMapGenerator()
@@ -46,11 +44,6 @@ AInfiniteMapGenerator::AInfiniteMapGenerator()
 	if (VillageMatFinder.Succeeded())
 	{
 		VillageFloorMaterial = VillageMatFinder.Object;
-	}
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ZombieVillageMatFinder(TEXT("/Game/LevelPrototyping/Materials/MI_PrototypeGrid_TopDark.MI_PrototypeGrid_TopDark"));
-	if (ZombieVillageMatFinder.Succeeded())
-	{
-		ZombieVillageFloorMaterial = ZombieVillageMatFinder.Object;
 	}
 }
 
@@ -272,8 +265,9 @@ void AInfiniteMapGenerator::GenerateChunk(const FIntPoint& Coord)
 	}
 
 	TArray<FRoadSegment> RoadSegments;
-	GetRoadSegmentsInChunk(Coord, RoadSegments); //여기서 segments 위치 설정
+	RoadSegments = GetRoadSegmentsInChunk(Coord); //여기서 segments 위치 설정
 	SpawnRoad(RoadSegments, Chunk);
+	SpawnVillageGates(RoadSegments, Chunk);
 
 	SpawnObstacles(Stream, Chunk, Origin, bIsPOIChunk, RoadSegments);
 	if (!bIsPOIChunk)
@@ -348,21 +342,6 @@ void AInfiniteMapGenerator::SpawnObstacles(FRandomStream & Stream, FMapChunk & C
 			   └─ GetPOIForRegion     "그 리전의 POI는 어디에 뭐가 있지?"
 */
 
-//static. 단, 이 파일에서만 사용하는 느낌
-//멤버 함수가 아니라서 "사용하는 지점보다 위"에 정의돼 있어야 함 (컴파일러는 위→아래 한 번만 읽음)
-namespace
-{
-	// 음수에서도 내림으로 떨어지는 정수 나눗셈 (C++ 기본 나눗셈은 0 방향 절삭이라 -1/8 = 0이 됨)
-	int32 FloorDiv(int32 A, int32 B)
-	{
-		int32 Q = A / B;
-		if ((A % B != 0) && ((A < 0) != (B < 0)))
-		{
-			--Q;
-		}
-		return Q;
-	}
-}
 
 //POI 영역 반경(청크). 한 변이 region 크기보다 압도적으로 큰 경우를 막음
 //= > 혹시모르는 try문이라고 생각하면 됨
@@ -412,7 +391,7 @@ bool AInfiniteMapGenerator::IsLocationInVillage(const FVector& WorldLocation) co
 FIntPoint AInfiniteMapGenerator::ChunkToRegion(const FIntPoint& ChunkCoord) const
 {
 	const int32 Size = FMath::Max(2, RegionSizeInChunks);
-	return FIntPoint(FloorDiv(ChunkCoord.X, Size), FloorDiv(ChunkCoord.Y, Size));
+	return FIntPoint(RoadMath::FloorDiv(ChunkCoord.X, Size), RoadMath::FloorDiv(ChunkCoord.Y, Size));
 }
 
 
@@ -457,185 +436,11 @@ FPOIInfo AInfiniteMapGenerator::GetPOIForRegion(const FIntPoint& RegionCoord) co
 	return Info;
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////////
-//Village
-// 마을 v1: 마을 안의 오브젝트 생성 (무기고, npc 같은거)
-void AInfiniteMapGenerator::SetupVillage(bool bIsPOIChunk, FPOIInfo & POI, const FVector Center, FMapChunk & Chunk, FRandomStream & Stream)
-{
-	if (bIsPOIChunk && POI.bIsCenter && POI.Type == EPOIType::Village && VillagePadClass)
-	{
-		FActorSpawnParameters PadParams;
-		PadParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		PadParams.Owner = this;
 
-		// 발판 루트(트리거 박스, 반높이 100)가 바닥 위 Z 0~200을 덮도록 +100에 스폰 => 무기고 같은
-		const FVector PadLoc = Center + FVector(0.f, 0.f, 100.f);
-		if (AActor* Pad = GetWorld()->SpawnActor<AActor>(VillagePadClass, PadLoc, FRotator::ZeroRotator, PadParams))
-		{
-#if WITH_EDITOR
-			Pad->SetFolderPath(TEXT("Spawned/Map"));
-#endif
-			Chunk.SpawnedActors.Add(Pad);
 
-			if (ACompanionSpawnZone* CompanionZone = Cast<ACompanionSpawnZone>(Pad))
-			{
-				const int32 JobIndex = Stream.RandRange(0, static_cast<int32>(EJobType::Healer));
-				CompanionZone->SetJobType(static_cast<EJobType>(JobIndex));
-			}
-
-			// 상태 복원: 이 마을에 저장된 상태(언로드 때 대피시킨 게이지/비용)가 있으면 새 발판에 주입.
-			// 없으면 그대로 둠 — 처음 발견한 마을과 동일한 기본값.
-			if (AMoneyPadZone* PadZone = Cast<AMoneyPadZone>(Pad))
-			{
-				FVillageState Saved;
-				if (POIStateStore.TryGetPad(POI.CenterChunk, Saved))
-				{
-					PadZone->RestorePadState(Saved.PaidMoney, Saved.MaxMoney, Saved.bConsumed);
-					UE_LOG(LogTemp, Log, TEXT("[POIState] 복원: 청크(%d, %d) Paid %d / Max %d"),
-						POI.CenterChunk.X, POI.CenterChunk.Y, Saved.PaidMoney, Saved.MaxMoney);
-				}
-			}
-		}
-
-		SpawnVillageGuards(Center, Chunk);
-		SpawnVillagers(Center, Chunk);
-		SpawnVillageStructures(Center, Chunk, Stream);
-
-		// 사운드
-		if (AActor* Audio = SpawnDecoActor(VillageAudioClass, Center, FRotator::ZeroRotator))
-		{
-			Chunk.SpawnedActors.Add(Audio);
-		}
-	}
-}
-
-// 경비병: 발판 주변 고정 자리에 배치. 랜덤 산포가 아니라 고정 레이아웃 — 재생성돼도 항상 같은 그림.
-// 리더 없이 스폰하고 경비 모드를 켜서 "자리를 지키다 → 적 오면 교전 → 끝나면 복귀"로 동작.
-void AInfiniteMapGenerator::SpawnVillageGuards(const FVector& Center, FMapChunk& Chunk)
-{
-	if (!VillageGuardClass || VillageGuardCount <= 0)
-	{
-		return;
-	}
-
-	// 발판 대각선 네 모서리 자리 (VillageGuardCount만큼 앞에서부터 사용)
-	static const FVector2D GuardPosts[4] = {
-		FVector2D(450.f, 450.f), FVector2D(-450.f, -450.f),
-		FVector2D(450.f, -450.f), FVector2D(-450.f, 450.f),
-	};
-
-	FActorSpawnParameters GuardParams;
-	GuardParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	GuardParams.Owner = this;
-
-	const int32 Count = FMath::Min(VillageGuardCount, 4);
-
-	for (int32 i = 0; i < Count; i++)
-	{
-		// 캡슐 반높이(~90)만큼 띄워 바닥 위에 스폰
-		const FVector GuardLoc = Center + FVector(GuardPosts[i].X, GuardPosts[i].Y, 92.f);
-		AGuardCharacter* Guard = GetWorld()->
-			SpawnActor<AGuardCharacter>(VillageGuardClass, GuardLoc, FRotator::ZeroRotator, GuardParams);
-
-		if (!Guard)
-		{
-			continue;
-		}
-
-		Guard->SetHomeLocation(GuardLoc);
-#if WITH_EDITOR
-		Guard->SetFolderPath(TEXT("Spawned/Map"));
-#endif
-		Chunk.SpawnedActors.Add(Guard); // 청크와 함께 언로드/재생성
-	}
-}
-
-// 주민(비전투): 발판과 겹치지 않는 고정 자리에서 시작해 마을 중심 주변을 배회.
-// 스폰 위치는 고정이지만 이후엔 각자 알아서 돌아다녀서 마을이 살아 보인다.
-void AInfiniteMapGenerator::SpawnVillagers(const FVector& Center, FMapChunk& Chunk)
-{
-	if (!VillagerClass || VillagerCount <= 0)
-	{
-		return;
-	}
-
-	static const FVector2D VillagerPosts[6] = {
-		FVector2D(0.f, 650.f), FVector2D(650.f, 0.f), FVector2D(0.f, -650.f),
-		FVector2D(-650.f, 0.f), FVector2D(325.f, -325.f), FVector2D(-325.f, 325.f),
-	};
-
-	FActorSpawnParameters VillagerParams;
-	VillagerParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	VillagerParams.Owner = this;
-
-	const int32 Count = FMath::Min(VillagerCount, 6);
-	for (int32 i = 0; i < Count; ++i)
-	{
-		const FVector VillagerLoc = Center + FVector(VillagerPosts[i].X, VillagerPosts[i].Y, 92.f);
-		AVillager* Villager = GetWorld()->SpawnActor<AVillager>(
-			VillagerClass, VillagerLoc, FRotator::ZeroRotator, VillagerParams);
-		if (!Villager)
-		{
-			continue;
-		}
-
-		// 배회 중심은 스폰 지점이 아니라 마을 중심 — 주민들이 마을 전체를 고루 돌아다닌다
-		Villager->HomeLocation = Center;
-#if WITH_EDITOR
-		Villager->SetFolderPath(TEXT("Spawned/Map"));
-#endif
-		Chunk.SpawnedActors.Add(Villager);
-	}
-}
-
-// 마을 외곽 링(반경 2400 — 영역 절반 3000 안쪽)에 구조물 6개.
-// 스폰존이 있는 북쪽(0°)과 그 반대쪽 남쪽(180°)은 비워서 마을 안팎으로 길이 뚫린 것처럼 보이게 한다.
-// 좌표는 경비병/주민처럼 고정 슬롯 — 슬롯당 메시 선택/스케일만 청크 시드로 살짝 흔든다(재생성해도 같은 그림).
-void AInfiniteMapGenerator::SpawnVillageStructures(const FVector& Center, FMapChunk& Chunk, FRandomStream& Stream)
-{
-	if (VillageStructureMeshes.Num() == 0 || VillageStructureCount <= 0)
-	{
-		return;
-	}
-
-	struct FStructureSlot
-	{
-		FVector2D Pos;
-		float FacingYaw; // 중심(발판)을 바라보는 방향
-	};
-	static const FStructureSlot Slots[6] = {
-		{ FVector2D(1697.f,  1697.f), 225.f },
-		{ FVector2D(2400.f,     0.f), 180.f },
-		{ FVector2D(1697.f, -1697.f), 135.f },
-		{ FVector2D(-1697.f,-1697.f),  45.f },
-		{ FVector2D(-2400.f,    0.f),   0.f },
-		{ FVector2D(-1697.f, 1697.f), 315.f },
-	};
-
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	Params.Owner = this;
-
-	const int32 Count = FMath::Min(VillageStructureCount, 6);
-	for (int32 i = 0; i < Count; ++i)
-	{
-		const FStructureSlot& Slot = Slots[i];
-		UStaticMesh* Mesh = VillageStructureMeshes[Stream.RandRange(0, VillageStructureMeshes.Num() - 1)];
-		if (!Mesh)
-		{
-			continue;
-		}
-
-		const float Scale = Stream.FRandRange(0.9f, 1.1f);
-		// 건축 프롭은 보통 피벗이 바닥(밑동)에 있다고 가정 — 장애물(나무)과 같은 전제, Z 오프셋 없이 그대로 지면에 심는다
-		const FVector Loc = Center + FVector(Slot.Pos.X, Slot.Pos.Y, 0.f);
-
-		if (AStaticMeshActor* Structure = SpawnObstacleMesh(Mesh, Loc, FRotator(0.f, Slot.FacingYaw, 0.f), FVector(Scale), nullptr))
-		{
-			Chunk.SpawnedActors.Add(Structure);
-		}
-	}
-}
+//void AInfiniteMapGenerator::SpawnStructureNpc(int32 MeshIndex, const FVector& StructureLoc, float StructureRadius, float FrontYaw, FMapChunk& Chunk)
+//{
+//}
 
 
 void AInfiniteMapGenerator::SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk, const FVector& Origin, const TArray<FRoadSegment>& RoadSegments)
@@ -748,122 +553,8 @@ void AInfiniteMapGenerator::SpawnGrass(const FIntPoint& Coord, FMapChunk& Chunk,
 	}
 	Chunk.SpawnedActors.Add(GrassActor);
 }
-void AInfiniteMapGenerator::SpawnRoad(const TArray<FRoadSegment>& Segments, FMapChunk& Chunk)
-{
-
-	// null 체크
-	if (!RoadMesh || !GetWorld())
-	{
-		return;
-	}
-
-	// 도로지역 아니면 안그림
-	bool bHasOwned = false;
-	for (const FRoadSegment& Seg : Segments)
-	{
-		if (Seg.bOwned)
-		{
-			bHasOwned = true;
-			break;
-		}
-	}
-	if (!bHasOwned)
-	{
-		return;
-	}
-
-	// 소환
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	Params.Owner = this;
-
-	AActor* RoadActor = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, Params);
-	if (!RoadActor)
-	{
-		return;
-	}
-
-	USceneComponent* Root = NewObject<USceneComponent>(RoadActor, TEXT("Root"));
-	RoadActor->SetRootComponent(Root);
-	Root->RegisterComponent();
-
-#if WITH_EDITOR
-	RoadActor->SetFolderPath(TEXT("Spawned/Road"));
-#endif
-
-	const float WidthScale = RoadWidth / FMath::Max(1.f, RoadMeshBaseSize);
-
-	for (const FRoadSegment& Seg : Segments)
-	{
-		if (!Seg.bOwned)
-		{
-			continue;
-		}
-
-		// 설정
-		USplineMeshComponent* Piece = NewObject<USplineMeshComponent>(RoadActor);
-		Piece->SetMobility(EComponentMobility::Movable);
-		Piece->SetStaticMesh(RoadMesh);
-		if (RoadMaterial)
-		{
-			Piece->SetMaterial(0, RoadMaterial);
-		}
-
-		// 구부리기
-		Piece->SetForwardAxis(ESplineMeshAxis::X, false);
-		Piece->SetStartAndEnd(Seg.Start, Seg.StartTangent, Seg.End, Seg.EndTangent, false);
-		Piece->SetStartScale(FVector2D(WidthScale, 1.f), false); // 폭 설정
-		Piece->SetEndScale(FVector2D(WidthScale, 1.f), false); // 폭 설정
-
-		Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Piece->SetCanEverAffectNavigation(false);
-		Piece->SetCastShadow(false);
-
-		Piece->SetupAttachment(Root); // 부모 설정
-		Piece->RegisterComponent(); // 월드에 등록(랜더링)
-		Piece->UpdateMesh();
-	}
-
-	Chunk.SpawnedActors.Add(RoadActor);
-}
 
 
-
-// 발판 상태를 POIStates에 저장 (청크가 죽는 유일한 출구인 UnloadChunk에서 호출).
-// 기본값(CDO)과 같으면 저장하지 않는다 — 시드가 어차피 그대로 재생성하는 값이라 기억할 필요 없음.
-// 덕분에 저장소는 탐색량이 아니라 "플레이어가 실제로 손댄 발판 수"만큼만 자란다.
-void AInfiniteMapGenerator::SavePadStateIfChanged(const FIntPoint& Coord, AMoneyPadZone* Pad)
-{
-	if (!IsValid(Pad))
-	{
-		return;
-	}
-
-	const AMoneyPadZone* Defaults = Pad->GetClass()->GetDefaultObject<AMoneyPadZone>();
-
-
-	//만약 안 바뀌었으면 그냥 무시.
-	const bool bIsDefault =
-		Pad->GetFilledAmount() == Defaults->GetFilledAmount() &&
-		Pad->GetRequiredAmount() == Defaults->GetRequiredAmount() &&
-		Pad->IsConsumed() == Defaults->IsConsumed();
-
-	FVillageState Existing;
-	// 기본값이고 기존 저장분도 없으면 스킵. (기존 엔트리가 있으면 갱신해서 낡은 값이 남지 않게 한다)
-	if (bIsDefault && !POIStateStore.TryGetPad(Coord, Existing))
-	{
-		return;
-	}
-
-
-	//todo POIStateStore.SavePad ...?
-	// 발판 세 필드만 덮어쓴다 — 같은 엔트리에 들어있는 bBossKilled는 건드리지 않는다.
-	// (마을과 좀비마을은 서로 다른 중심 청크라 실제로 섞일 일은 없지만, 그래도 남의 필드는 안 만진다)
-	POIStateStore.SavePad(Coord, Pad->GetFilledAmount(), Pad->GetRequiredAmount(), Pad->IsConsumed());
-
-	UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Filled %d / Required %d"),
-		Coord.X, Coord.Y, Pad->GetFilledAmount(), Pad->GetRequiredAmount());
-}
 
 // 보스 처치 기록 — 보스가 죽는 순간 자기 소속 마을 좌표를 들고 여기로 온다.
 void AInfiniteMapGenerator::MarkBossKilled(const FIntPoint& CenterChunk)
@@ -896,34 +587,40 @@ bool AInfiniteMapGenerator::RegisterChunkActor(const FIntPoint& ChunkCoord, AAct
 }
 
 
-
-
 void AInfiniteMapGenerator::SetupFloor(const FVector & Center, FMapChunk & Chunk, FPOIInfo & POI, bool bIsPOIChunk)
 {
-	// POI 청크는 전용 머티리얼로 구분 (마을=파랑, 좀비마을=어두움)
-	UMaterialInterface* FloorMat = FloorMaterial;
-	if (bIsPOIChunk)
+	if (!FloorMesh)
 	{
-		UMaterialInterface* POIMat = (POI.Type == EPOIType::Village) ? VillageFloorMaterial : ZombieVillageFloorMaterial;
-		if (POIMat)
+		return;
+	}
+
+	UMaterialInterface* FloorMat = FloorMaterial;
+	float FloorSize = ChunkSize;
+
+	// 마을이라면 한번에 깔자
+	if (bIsPOIChunk && POI.Type == EPOIType::Village)
+	{
+		if (!POI.bIsCenter)
 		{
-			FloorMat = POIMat;
+			return;
+		}
+
+		FloorSize = GetVillageHalfExtent() * 2.f;
+		if (VillageFloorMaterial)
+		{
+			FloorMat = VillageFloorMaterial;
 		}
 	}
-	if (FloorMesh)
+
+	const float Base = FMath::Max(1.f, FloorMeshBaseSize);
+	const float XYScale = FloorSize / Base;
+	const float ZScale = FloorThickness / Base;
+	const FVector FloorScale(XYScale, XYScale, ZScale);
+	const FVector FloorLoc = Center - FVector(0.f, 0.f, FloorThickness * 0.5f);
+
+	if (AStaticMeshActor* Floor = SpawnObstacleMesh(FloorMesh, FloorLoc, FRotator::ZeroRotator, FloorScale, FloorMat))
 	{
-		const float Base = FMath::Max(1.f, FloorMeshBaseSize);
-		const float XYScale = ChunkSize / Base;
-		const float ZScale = FloorThickness / Base;
-		const FVector FloorScale(XYScale, XYScale, ZScale);
-		const FVector FloorLoc = Center - FVector(0.f, 0.f, FloorThickness * 0.5f);
-
-		//바닥 깔기
-		if (AStaticMeshActor* Floor = SpawnObstacleMesh(FloorMesh, FloorLoc, FRotator::ZeroRotator, FloorScale, FloorMat))
-		{
-			Chunk.SpawnedActors.Add(Floor);
-		}
-
+		Chunk.SpawnedActors.Add(Floor);
 	}
 }
 
@@ -970,106 +667,6 @@ void AInfiniteMapGenerator::UpdateFogToPlayer(const FIntPoint& CenterChunk)
 	FogActor->SetActorLocation(FogLoc);
 }
 
-//보스 나오는 구역(역병마을) 생성
-void AInfiniteMapGenerator::SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream)
-{
-	// POI 구역과 역병마을이 아니라면
-	if (!bIsPOIChunk || POI.Type != EPOIType::PlagueVillage)
-	{
-		return;
-	}
-
-	SpawnPlagueVillageObjects(Center, Chunk, Stream, POI.bIsCenter);
-
-	// 가운데
-	if (POI.bIsCenter)
-	{
-		SpawnPlagueCandle(Center, Chunk);
-
-		if (AActor* Audio = SpawnDecoActor(PlagueVillageAudioClass, Center, FRotator::ZeroRotator))
-		{
-			Chunk.SpawnedActors.Add(Audio);
-		}
-	}
-	if (!POI.bIsCenter || !BossClass)
-	{
-		return;
-	}
-	
-	// 이미 이번 판에 클리어한 좀비마을이면 보스를 다시 세우지 않는다.
-	// (없으면 보스를 죽이고 멀리 갔다 오는 것만으로 풀피 보스가 부활한다)
-	if (POIStateStore.IsBossKilled(POI.CenterChunk))
-	{
-		return;
-	}
-
-	FActorSpawnParameters VillagerParams;
-	VillagerParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	VillagerParams.Owner = this;
-
-	// 캡슐 중심 기준이라 반높이만큼 띄워야 바닥에 선다
-	float HalfHeight = 100.f;
-	if (const ACharacter* BossCDO = BossClass->GetDefaultObject<ACharacter>())
-	{
-		HalfHeight = BossCDO->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	}
-	const FVector SpawnLoc = Center + FVector(0.f, 0.f, HalfHeight + 5.f);
-
-	ABoss* Boss = GetWorld()->SpawnActor<ABoss>(BossClass, SpawnLoc, FRotator::ZeroRotator, VillagerParams);
-	if (!Boss)
-	{
-		// BossClass가 ABoss 계열이 아니거나 스폰이 막힌 경우 — 아래에서 널 역참조로 죽지 않게 막는다
-		UE_LOG(LogTemp, Warning, TEXT("[POI] 좀비마을(%d, %d) 보스 스폰 실패 — BossClass 확인 필요"),
-			POI.CenterChunk.X, POI.CenterChunk.Y);
-		return;
-	}
-
-#if WITH_EDITOR
-	Boss->SetFolderPath(TEXT("Spawned/Enemies"));
-#endif
-
-	// 죽을 때 "어느 마을을 클리어했는지" 스스로 기록할 수 있게 소속을 알려준다
-	Boss->SetHome(this, POI.CenterChunk);
-
-	//플레이어 추적 기능.
-	Boss->OnAIController();
-
-	Chunk.SpawnedActors.Add(Boss); // 청크와 함께 언로드/재생성
-}	
-
-// 소품 생성
-void AInfiniteMapGenerator::SpawnPlagueVillageObjects(const FVector& Center, FMapChunk & Chunk, FRandomStream & Stream, bool bIsCenter)
-{
-
-
-	// 작은, 큰 소품
-	// SpawnPlagueMeshes(false, Stream, Center, bIsCenter, Chunk); 
-	// SpawnPlagueMeshes(true, Stream, Center, bIsCenter, Chunk);
-	
-	// BP
-	//int32 Size = PlagueVillageActorClasses.Num();
-	//if (Size == 0)
-	//{
-	//	return;
-	//}
-
-	//// BP 소품 라인
-	//for (int32 i = 0; i < PlagueVillageActorPerChunk; i++)
-	//{
-	//	TSubclassOf<AActor> ActorClass = PlagueVillageActorClasses[Stream.RandRange(0, Size - 1)];
-	//	FVector Loc;
-	//	if (!PickPlagueLocation(Stream, Center, bIsCenter, Loc))
-	//	{
-	//		continue;
-	//	}
-	//	const FRotator Rot(0.f, Stream.FRandRange(0.f, 360.f), 0.f);
-
-	//	if (AActor* Actor = SpawnDecoActor(ActorClass, Loc, Rot))
-	//	{
-	//		Chunk.SpawnedActors.Add(Actor);
-	//	}
-	//}
-}
 
 
 // 중간 역병마을 spawn 함수
@@ -1167,7 +764,7 @@ void AInfiniteMapGenerator::SpawnPlagueVillageObjects(const FVector& Center, FMa
 //	return Actor;
 //}
 
-//오브젝트 배치라고 생각하면 됨
+// 오브젝트 배치라고 생각하면 됨 **핵심 함수**
 AStaticMeshActor* AInfiniteMapGenerator::SpawnObstacleMesh(UStaticMesh* Mesh, const FVector& Location,
 	const FRotator& Rotation, const FVector& Scale, UMaterialInterface* OverrideMat)
 {
@@ -1243,224 +840,36 @@ AActor* AInfiniteMapGenerator::SpawnDecoActor(TSubclassOf<AActor> ActorClass, co
 }
 
 
-// cos sin을 이용한 촛불 배치
-void AInfiniteMapGenerator::SpawnPlagueCandle(const FVector& Center, FMapChunk& Chunk)
+
+// 발판 상태를 POIStates에 저장 (청크가 죽는 유일한 출구인 UnloadChunk에서 호출).
+// 기본값(CDO)과 같으면 저장하지 않는다 — 시드가 어차피 그대로 재생성하는 값이라 기억할 필요 없음.
+void AInfiniteMapGenerator::SavePadStateIfChanged(const FIntPoint& Coord, AMoneyPadZone* Pad)
 {
-	// 촛불이 없다면
-	if (PlagueVillageCandleClass == nullptr || PlagueVillageCandleCount <= 0)
+	if (!IsValid(Pad))
 	{
 		return;
 	}
 
-	const float Step = 360.f / PlagueVillageCandleCount;
-
-	for (int32 i = 0; i < PlagueVillageCandleCount; i++)
-	{
-		//라디안으로 바꿔야 한다.
-		float AngleDeg = Step * i; 
-		float AngleRad = FMath::DegreesToRadians(AngleDeg);
-
-		const FVector Offset(
-			FMath::Cos(AngleRad) * PlagueVillageCandleRadius,
-			FMath::Sin(AngleRad) * PlagueVillageCandleRadius,
-			0.f
-		);
-
-		const FVector Loc = Center + Offset;
-
-		const FRotator Rot(0.f, AngleDeg + 180.f, 0.f);
-
-		if (AActor* Candle = SpawnDecoActor(PlagueVillageCandleClass, Loc, Rot))
-		{
-			Chunk.SpawnedActors.Add(Candle);
-		}
-
-	}
-}
-
-// 맴버변수 없으면 그냥 이렇게
-namespace
-{
-	// P는 지나가야 할 점(앞 현재 뒤) => 마을, 역병마을
-	// T는 그 P1 P2의 비율
-
-	// P(T) = a + b·T + c·T² + d·T³
-	// 부드러운 곡선 방정식 
-	// ㄴ 점을 무조건 지나가야한다면 이거. 만약 곡선 조절에 신경쓰고싶다면 베지어 곡선
-	FVector CatmullRom(const FVector& P0, const FVector& P1, const FVector& P2, const FVector& P3, double T)
-	{
-		const double T2 = T * T;
-		const double T3 = T2 * T;
-		return 0.5 * ((2.0 * P1)
-			+ (P2 - P0) * T
-			+ (2.0 * P0 - 5.0 * P1 + 4.0 * P2 - P3) * T2
-			+ (3.0 * P1 - P0 - 3.0 * P2 + P3) * T3);
-	}
-}
-
-// 도로가 모이는 지점(교차로)을 반환
-FVector AInfiniteMapGenerator::GetRoadNode(const FIntPoint& RegionCoord) const
-{
-	const int32 Size = FMath::Max(2, RegionSizeInChunks);
-	const FPOIInfo Info = GetPOIForRegion(RegionCoord);
-
-	// 중심 POI를 기준으로. 만약 아니면 그냥 리전 중간?
-	const FIntPoint(NodeChunk) = Info.bHasPOI ?
-		Info.CenterChunk : FIntPoint(RegionCoord.X * Size + Size / 2, RegionCoord.Y * Size + Size / 2);
-
-	// 청크 사이즈로 변환
-	return FVector((NodeChunk.X + 0.5) * ChunkSize, (NodeChunk.Y + 0.5) * ChunkSize, 0.0);
-}
-
-// 점 계산 반환 (거의 마을과 마을 사이 느낌)
-void AInfiniteMapGenerator::BuildRoadEdge(const FIntPoint& RegionA, const FIntPoint& RegionB, TArray<FVector>& OutPoints) const
-{
-	OutPoints.Reset();
-
-	// 청크 사이즈 기준
-	
-	const FVector A = GetRoadNode(RegionA); // 도로의 첫 부분
-	const FVector B = GetRoadNode(RegionB); // 도로의 마지막 부분
-
-	// 생존자 편향
-	// 예를 들어 r값을 청크에도 똑같은 공식으로 하면 r이 0.7이상인 경우 값은 높은 확률로 r값에 비례해 높을 수 밖에 없다.
-	// 그래서 다르게 한다
-	const uint32 Hash = HashCombine(
-		HashCombine(GetTypeHash(RegionA), GetTypeHash(RegionB)),
-		HashCombine(static_cast<uint32>(GlobalSeed), 0x52A4D11u));
-	FRandomStream Stream(static_cast<int32>(Hash));
-
-	const FVector Dir = (B - A).GetSafeNormal2D(); // A -> B
-	const FVector Side(-Dir.Y, Dir.X, 0.0);
-
-	// 제어점 A - 여러가지 점 -> B
-	TArray<FVector> Ctrl;
-	Ctrl.Add(A);
-	const int32 N = FMath::Max(0, RoadWigglePoints);
-	for (int32 i = 1; i <= N; i++)
-	{
-		const double T = static_cast<double>(i) / (N + 1); // A와 B의 구간
-		const double Offset = Stream.FRandRange(-RoadWiggleAmplitude, RoadWiggleAmplitude);
-		Ctrl.Add(FMath::Lerp(A, B, T) + Side * Offset);
-	}
-	Ctrl.Add(B);
-
-	// 촘촘한 곡선 => 마을과 마을 사이 16개의 마디
-	const int32 Steps = 16;
-	TArray<FVector> Dense;
-	for (int32 s = 0; s < Ctrl.Num() - 1; s++)
-	{
-		const FVector& P0 = Ctrl[FMath::Max(s - 1, 0)];
-		const FVector& P1 = Ctrl[s];
-		const FVector& P2 = Ctrl[s + 1];
-		const FVector& P3 = Ctrl[FMath::Min(s + 2, Ctrl.Num() - 1)];
-
-		// 단계 나누기
-		for (int32 k = 0; k < Steps; k++)
-		{
-			Dense.Add(CatmullRom(P0, P1, P2, P3, static_cast<double>(k) / Steps));
-		}
-	}
-	Dense.Add(B); //마지막 점
-
-	// 세심한 말뚝박이? => 이거는 한번 다시 분석. 이해가 살짝 힘드네
-	const double SegLen = FMath::Max(50.0, static_cast<double>(RoadSegmentLength));
-	OutPoints.Add(A);
-	double Remain = SegLen; // 현재 값
-	for (int32 i = 1; i < Dense.Num(); i++)
-	{
-		FVector From = Dense[i - 1];
-		const FVector To = Dense[i];
-		double Len = FVector::Dist(From, To);
-
-		while (Len >= Remain)
-		{
-			From += (To - From).GetSafeNormal() * Remain;
-			OutPoints.Add(From);
-			Len -= Remain;
-			Remain = SegLen;
-		}
-		Remain -= Len;
-	}
-	// 마지막은 정확히 B
-	if (FVector::Dist(OutPoints.Last(), B) > SegLen * 0.3)
-	{
-		OutPoints.Add(B);
-	}
-	else
-	{
-		OutPoints.Last() = B;
-	}
-
-	// 살짝 띄움 => 땅과 도로 똑같이 0이면 겹쳐서 디자인적으로 깨짐
-	const double LiftZ = FloorThickness * 0.5 + 2.0 + Stream.RandRange(0, 7) * 0.4;
-	for (FVector& P : OutPoints)
-	{
-		P.Z = LiftZ;
-	}
-
-}
+	//const AMoneyPadZone* Defaults = Pad->GetClass()->GetDefaultObject<AMoneyPadZone>();
 
 
-void AInfiniteMapGenerator::GetRoadSegmentsInChunk(const FIntPoint & Coord, TArray<FRoadSegment> & OutSegments) const
-{
-	OutSegments.Reset();
+	//만약 안 바뀌었으면 그냥 무시.
+	// POIStateStore.SavePad(Coord, 0, Pad->GetCost(), Pad->IsConsumed());
 
-	const FIntPoint Region = ChunkToRegion(Coord);
-	// Coord위치의 (1,1) 청크 박스 => 그릴 박스
-	const FBox2D ChunkBox(
-		FVector2D(Coord.X * ChunkSize, Coord.Y * ChunkSize),
-		FVector2D((Coord.X + 1) * ChunkSize, (Coord.Y + 1) * ChunkSize));
+	//UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Cost %d"),
+		//Coord.X, Coord.Y, Pad->GetCost());
 
-	// 지울 박스
-	const FBox2D NearBox = ChunkBox.ExpandBy(RoadWidth + RoadSegmentLength);
-	
-	TArray<FVector> Points;
+	FVillageState Existing;
+	// 기본값이고 기존 저장분도 없으면 스킵. (기존 엔트리가 있으면 갱신해서 낡은 값이 남지 않게 한다)
+	//if (bIsDefault && !POIStateStore.TryGetPad(Coord, Existing))
+	//{
+	//	return;
+	//}
 
-	// 3x3
-	for (int32 dy = -1; dy <= 1; dy++)
-	{
-		for (int32 dx = -1; dx <= 1; dx++)
-		{
-			const FIntPoint From = Region + FIntPoint(dx, dy);
-			const FIntPoint Targets[2] = { From + FIntPoint(1,0), From + FIntPoint(0,1) };
 
-			for (const FIntPoint& To : Targets)
-			{
-				BuildRoadEdge(From, To, Points); //
+	//// (마을과 좀비마을은 서로 다른 중심 청크라 실제로 섞일 일은 없지만, 그래도 남의 필드는 안 만진다)
+	//POIStateStore.SavePad(Coord, Pad->GetFilledAmount(), Pad->GetRequiredAmount(), Pad->IsConsumed());
 
-				for (int32 i = 0; i < Points.Num() - 1; i++)
-				{
-					const FVector& P0 = Points[i];
-					const FVector& P1 = Points[i + 1];
-					const FVector Mid = (P0 + P1) / 2;
-
-					// Near 밖이면 버린다.
-					if (!NearBox.IsInside(FVector2D(Mid)))
-					{
-						continue;
-					}
-					
-					// 오브젝트걸리면 도로 X
-					const FIntPoint MidChunk = WorldToChunk(Mid);
-					FPOIInfo Unused;
-					if (GetPOIAtChunk(MidChunk, Unused))
-					{
-						continue;
-					}
-
-					const FVector& Prev = Points[FMath::Max(i - 1, 0)];
-					const FVector& Next = Points[FMath::Min(i + 2, Points.Num() - 1)];
-
-					FRoadSegment Seg;
-					Seg.Start = P0;
-					Seg.End = P1;
-					Seg.StartTangent = (P1 - Prev) * (i > 0 ? 0.5 : 1.0);
-					Seg.EndTangent = (Next - P0) * (i + 2 < Points.Num() ? 0.5 : 1.0);
-					Seg.bOwned = (MidChunk == Coord);
-					OutSegments.Add(Seg);
-				}
-			}
-		}
-	}
+	//UE_LOG(LogTemp, Log, TEXT("[POIState] 저장: 청크(%d, %d) Filled %d / Required %d"),
+	//	Coord.X, Coord.Y, Pad->GetFilledAmount(), Pad->GetRequiredAmount());
 }
