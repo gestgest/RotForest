@@ -15,6 +15,26 @@
 class AInfiniteMapGenerator;
 class USoundBase;
 
+USTRUCT(BlueprintType)
+struct FEnemySpawnEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<AEnemy> EnemyClass;
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = "1"))
+	int32 PoolCount = 10;
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin ="0"))
+	float Weight = 1.0f;
+
+	// 이 플레이어 레벨부터 등장
+	UPROPERTY(EditAnywhere, meta = (ClampMin = "1"))
+	int32 MinLevel = 1;
+};
+
+
 UCLASS()
 class ZOMBIEHUNTER1_API AZombieSlayerGameMode : public AGameModeBase
 {
@@ -203,9 +223,8 @@ private:
 	UPROPERTY()
 	FTimerHandle SpawnTimerHandle; //타이머 설정 변수
 
-
 	UPROPERTY(EditDefaultsOnly, Category = "Enemy")
-	TSubclassOf<AEnemy> EnemyClass;
+	TArray<FEnemySpawnEntry> EnemySpawnTable;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Coin")
 	TSubclassOf<AActor> CoinClass;
@@ -247,5 +266,6 @@ public:
 	void ApplyRotToBoss(AEnemy* Boss) const;
 
 private:
-
+	void SpawnDefaultEnemy(const FVector& PlayerLocation, int32 Level);
+	AEnemy* FindDormantEnemy(int32 Level) const;
 };
