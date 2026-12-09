@@ -8,6 +8,7 @@
 
 class ACameraActor;
 class UUserWidget;
+class UExitPanelWidget;
 
 UCLASS()
 class ZOMBIEHUNTER1_API AMenuDirector : public AActor
@@ -46,6 +47,13 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UUserWidget> JobSelectWidget;
+
+	// 기본값: WBP_ExitPanelWidget
+	UPROPERTY(EditAnywhere, Category = "Menu")
+	TSubclassOf<UExitPanelWidget> ExitPanelClass;
+
+	UPROPERTY()
+	TObjectPtr<UExitPanelWidget> ExitPanel;
 
 public:	
 	UFUNCTION(BlueprintCallable, Category = "Menu")

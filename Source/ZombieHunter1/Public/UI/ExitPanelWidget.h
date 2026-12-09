@@ -24,6 +24,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Exit")
 	TSoftObjectPtr<UWorld> MainMenuLevel;
 
+	// 켜면 나가기 = 게임 종료 (WBP_MenuExitPanel에서 켬)
+	UPROPERTY(EditAnywhere, Category = "Exit")
+	bool bQuitOnExit = false;
+
 protected:
 	virtual void NativeConstruct() override;
 private:

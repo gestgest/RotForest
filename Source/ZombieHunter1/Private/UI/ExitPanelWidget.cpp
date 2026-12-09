@@ -31,6 +31,14 @@ void UExitPanelWidget::OnContinueClicked()
 void UExitPanelWidget::OnExitClicked()
 {
 	UGameplayStatics::SetGamePaused(this, false);
+	
+	if (bQuitOnExit)
+	{
+		// 어느 월드에서 종료하는지, 종료를 요청하는 컨트롤러, 
+		UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
+		return;
+	}
+
 
 	// map 로드
 	if (!MainMenuLevel.IsNull())

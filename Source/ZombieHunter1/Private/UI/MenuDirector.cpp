@@ -2,8 +2,8 @@
 
 
 #include "UI/MenuDirector.h"
+#include "UI/ExitPanelWidget.h"
 
-#include "MenuGameMode.h"
 #include "Blueprint/UserWidget.h"
 
 #include "Camera/CameraActor.h"
@@ -15,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h" //QuitGame
 
+#include "MenuGameMode.h"
 
 // Sets default values
 AMenuDirector::AMenuDirector()
@@ -38,6 +39,15 @@ void AMenuDirector::BeginPlay()
 		}
 	}
 
+	if (ExitPanelClass)
+	{
+		ExitPanel = CreateWidget<UExitPanelWidget>(GetWorld(), ExitPanelClass);
+		if (ExitPanel)
+		{
+			ExitPanel->AddToViewport(10);
+			ExitPanel->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	}
 	// 뒤로가기 키
 	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
 	{
@@ -48,6 +58,7 @@ void AMenuDirector::BeginPlay()
 		}
 	}
 
+	
 }
 
 // 스위치
@@ -86,16 +97,6 @@ void AMenuDirector::SwitchTo(ACameraActor* Camera, UUserWidget* Show, UUserWidge
 	}
 }
 
-void AMenuDirector::OnBackPressed()
-{
-	if (JobSelectWidget && JobSelectWidget->IsInViewport())
-	{
-		ShowMainMenu();
-		return;
-	}
-	// 메인메뉴면 나가기
-	UKismetSystemLibrary::QuitGame(this, UGameplayStatics::GetPlayerController(this, 0), EQuitPreference::Quit, false);
-}
 
 
 void AMenuDirector::ShowJobSelect()
@@ -116,4 +117,26 @@ UUserWidget* AMenuDirector::GetMainMenuWidget() const
 {
 	const AMenuGameMode* GameMode = GetWorld()->GetAuthGameMode<AMenuGameMode>();
 	return GameMode ? GameMode->GetMenuWidget() : nullptr;
+}
+
+void AMenuDirector::OnBackPressed()
+{
+	if (ExitPanel && ExitPanel->IsVisible())
+	{
+		ExitPanel->SetVisiblity(ESlateVisibility::Collapsed);
+		return;
+	}
+
+	if (JobSelectWidget && JobSelectWidget->IsInViewport())
+	{
+		ShowMainMenu();
+		return;
+	}
+
+	if (ExitPanel)
+	{
+		ExitPanel->SetVisibility(ESlateVisibility::Visible);
+		return;
+	}
+	UKismetSystemLibrary::QuitGame(this, UGameplayStatics::GetPlayerController(this, 0), EQuitPreference::Quit, false);
 }
