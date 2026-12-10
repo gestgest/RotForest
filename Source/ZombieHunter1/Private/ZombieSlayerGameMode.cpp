@@ -57,21 +57,29 @@ void AZombieSlayerGameMode::StartPlay()
 
 void AZombieSlayerGameMode::init()
 {
-    enemy_size = 0;
+    EnemySize = 0;
     CoinSize = 0;
 
-    for (int i = 0; i < Max_Enemy_Size; i++)
+    for (const FEnemySpawnEntry& Entry : EnemySpawnTable)
     {
-        initEnemy(i);
+        if (!Entry.EnemyClass)
+        {
+            continue;
+        }
+        for (int32 i = 0; i < Entry.PoolCount; i++)
+        {
+            InitEnemy(Entry.EnemyClass);
+        }
     }
-    for (int i = 0; i < Max_Coin_Size; i++)
+
+    for (int32 i = 0; i < Max_Coin_Size; i++)
     {
-        initCoin(i);
+        InitCoin(i);
     }
 }
 
 
-void AZombieSlayerGameMode::initEnemy(int index)
+void AZombieSlayerGameMode::InitEnemy(TSubclassOf<AEnemy> Class)
 {
     FVector SpawnLocation = FVector(0, 0, 90);
     FRotator SpawnRotation = FRotator::ZeroRotator;
@@ -81,26 +89,29 @@ void AZombieSlayerGameMode::initEnemy(int index)
     spawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
     // Enemy 스폰
-    AEnemy* newEnemy = GetWorld()->SpawnActor<AEnemy>(
-        EnemyClass,
+    AEnemy* NewEnemy = GetWorld()->SpawnActor<AEnemy>(
+        Class,
         SpawnLocation,
         SpawnRotation,
         spawnParams
     );
 
-    if (newEnemy)
+    if (NewEnemy)
     {
-        newEnemy->SetID(index);
+        NewEnemy->SetID(EnemyPool.Num());
 #if WITH_EDITOR
-        newEnemy->SetFolderPath(TEXT("Spawned/Enemies")); // 아웃라이너 정리용 (에디터 전용)
+        NewEnemy->SetFolderPath(TEXT("Spawned/Enemies")); // 아웃라이너 정리용 (에디터 전용)
 #endif
-        enemyPool.Add(newEnemy);  // 풀에 추가
-        newEnemy->EnterPoolDormancy();  // 숨김 + 콜리전/이동/틱 정지 (숨김만으론 중력에 낙하)
+        // (1) DormantByClass.FindOrAdd(Class.Get()) == DormantByClass[Class.Get()]
+        // (2)  DormantByClass[Class.Get()].Add()
+        DormantByClass.FindOrAdd(Class.Get()).Add(EnemyPool.Num());
+        EnemyPool.Add(NewEnemy);  // 풀에 추가
+        NewEnemy->EnterPoolDormancy();  // 숨김 + 콜리전/이동/틱 정지 (숨김만으론 중력에 낙하)
     }
 
 }
 
-void AZombieSlayerGameMode::initCoin(int index)
+void AZombieSlayerGameMode::InitCoin(int32 Index)
 {
     FVector SpawnLocation = FVector(0, 0, 90);
     FRotator SpawnRotation = FRotator::ZeroRotator;
@@ -184,7 +195,7 @@ void AZombieSlayerGameMode::SpawnEnemy()
     }
     else
     {
-        SpawnDefaultEnemy(PlayerLocation);
+        SpawnDefaultEnemy(PlayerLocation, MyPlayer->GetLevel());
     }
 }
 
@@ -224,7 +235,7 @@ void AZombieSlayerGameMode::RecycleFarEnemies()
     const FVector playerLocation = myPlayer->GetActorLocation();
     const FVector upVector(0, 0, 90.0f);
 
-    for (AEnemy* enemy : enemyPool)
+    for (AEnemy* enemy : EnemyPool)
     {
         // 풀 대기 중이거나 죽어서 사망 연출 중인 적은 건드리지 않는다
         if (!IsValid(enemy) || enemy->IsHidden() || enemy->GetIsDead())
@@ -298,7 +309,7 @@ void AZombieSlayerGameMode::SpawnBurst(const FVector& PlayerLocation, int32 Leve
         StartEnemyCount + (Level - 1) * EnemyPerLevel);
 
     int32 ToSpawn = 0;
-    for (int32 i = enemy_size; i < MaxActive; i++)
+    for (int32 i = EnemySize; i < MaxActive; i++)
     {
         if (bForceFill || FMath::FRand() < BurstEnemyChance)
         {
@@ -310,7 +321,7 @@ void AZombieSlayerGameMode::SpawnBurst(const FVector& PlayerLocation, int32 Leve
     int32 Spawned = 0;
     for (int32 i = 0; i < ToSpawn; i++)
     {
-        AEnemy* Enemy = FindDormantEnemy();
+        AEnemy* Enemy = FindDormantEnemy(Level);
         if (!Enemy)
         {
             break;
@@ -334,7 +345,7 @@ void AZombieSlayerGameMode::SpawnBurst(const FVector& PlayerLocation, int32 Leve
 }
 
 // 평범한 생성
-void AZombieSlayerGameMode::SpawnDefaultEnemy(const FVector & PlayerLocation)
+void AZombieSlayerGameMode::SpawnDefaultEnemy(const FVector & PlayerLocation, int32 Level)
 {
 
     if (FMath::FRand() >= EnemyChance)
@@ -347,7 +358,7 @@ void AZombieSlayerGameMode::SpawnDefaultEnemy(const FVector & PlayerLocation)
     int32 Spawned = 0;
     for (int32 i = 0; i < EnemySize; i++)
     {
-        AEnemy* Enemy = FindDormantEnemy();
+        AEnemy* Enemy = FindDormantEnemy(Level);
         if (!Enemy)
         {
             break;
@@ -370,22 +381,69 @@ void AZombieSlayerGameMode::SpawnDefaultEnemy(const FVector & PlayerLocation)
 }
 
 // 쉬고 있는 적을 찾아라
-AEnemy* AZombieSlayerGameMode::FindDormantEnemy() const
+AEnemy* AZombieSlayerGameMode::FindDormantEnemy(int32 Level) const
 {
-    for (AEnemy* Enemy : enemyPool)
+    // 몬스터 종류
+    TArray<AEnemy*> Candidates;
+    TArray<float> Weights;
+    float TotalWeight = 0.f;
+
+    for (const FEnemySpawnEntry& Entry : EnemySpawnTable)
     {
-        if (IsValid(Enemy) && Enemy->IsHidden())
+        // 적정레벨이 아니면 제외
+        if (!Entry.EnemyClass || Level < Entry.MinLevel || Entry.Weight <= 0.f)
         {
-            return Enemy;
+            continue;
+        }
+
+        const TArray<int32>* Dormant = DormantByClass.Find(Entry.EnemyClass.Get());
+
+        if (!Dormant || Dormant->Num() == 0)
+        {
+            continue;
+        }
+
+        AEnemy* Enemy = EnemyPool[Dormant->Last()];
+        if (!IsValid(Enemy))
+        {
+            continue;
+        }
+
+        Candidates.Add(Enemy);
+        Weights.Add(Entry.Weight);
+        TotalWeight += Entry.Weight;
+    }
+
+    if (Candidates.Num() == 0)
+    {
+        return nullptr;
+    }
+
+    // 랜덤 가중치
+    float Roll = FMath::FRandRange(0.f, TotalWeight);
+    for (int32 i = 0; i < Candidates.Num(); i++)
+    {
+        Roll -= Weights[i];
+        if (Roll <= 0.f)
+        {
+            return Candidates[i];
         }
     }
-    return nullptr;
+    return Candidates.Last();
 }
 
 void AZombieSlayerGameMode::WakeEnemyAt(AEnemy* Enemy, const FVector& Location)
 {
     const FVector UpVector(0, 0, 90.0f);
 
+    if (TArray<int32>*Dormant = DormantByClass.Find(Enemy->GetClass()))
+    {
+        // EnemyPool[Dormant->Last()] == Enemy 사실 이거 안해도 가능하다.
+        if (Dormant->Num() > 0 && EnemyPool[Dormant->Last()] == Enemy)
+        {
+            Dormant->Pop();
+        }
+    }
     Enemy->OnAIController();
 
     // pivot이 정 가운데라서 90
@@ -394,7 +452,7 @@ void AZombieSlayerGameMode::WakeEnemyAt(AEnemy* Enemy, const FVector& Location)
     ApplyRotToEnemy(Enemy);
     Enemy->ResetForSpawn();
 
-    enemy_size++;
+    EnemySize++;
 }
 
 // [러쉬]/[휴식] 태그 + 현재 적/코인 수 => bDebugWave 켜야 보임
@@ -409,7 +467,7 @@ void AZombieSlayerGameMode::DebugWave(const FString& Message) const
     const FColor Color = bInBurst ? FColor::Red : FColor::Cyan;
 
     GEngine->AddOnScreenDebugMessage(-1, 3.0f, Color,
-        FString::Printf(TEXT("%s %s (적 %d / 코인 %d)"), Tag, *Message, enemy_size, CoinSize));
+        FString::Printf(TEXT("%s %s (적 %d / 코인 %d)"), Tag, *Message, EnemySize, CoinSize));
 }
 
 void AZombieSlayerGameMode::ApplyRotToBoss(AEnemy* Boss) const
@@ -525,18 +583,24 @@ void AZombieSlayerGameMode::SpawnCoin()
 }
 
 //signal을 받아야지 될듯
-void AZombieSlayerGameMode::DieEnemy(int index)
+void AZombieSlayerGameMode::DieEnemy(int Index)
 {
     //범위 검사 || null 검사
-    if (!enemyPool.IsValidIndex(index) || !IsValid(enemyPool[index]))
+    if (!EnemyPool.IsValidIndex(Index) || !IsValid(EnemyPool[Index]))
     {
         return;                      // 풀 소속이 아닌 적(보스)은 여기서 걸러짐
     }
-    enemy_size--;
-    if (enemyPool.IsValidIndex(index) && IsValid(enemyPool[index]))
+    AEnemy* Enemy = EnemyPool[Index];
+
+    if (Enemy->IsHidden())
     {
-        enemyPool[index]->EnterPoolDormancy();  // 풀로 반납 (숨김 + 콜리전/이동/틱 정지)
+        return;
     }   
+
+    
+    EnemySize--;
+    Enemy->EnterPoolDormancy();  // 풀로 반납 (숨김 + 콜리전/이동/틱 정지)
+    DormantByClass.FindOrAdd(Enemy->GetClass()).Add(Index);
 }
 
 //signal을 받아야지 될듯

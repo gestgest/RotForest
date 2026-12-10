@@ -51,7 +51,7 @@ public:
 	void SpawnEnemy();
 
 	UFUNCTION(BlueprintCallable)
-	void DieEnemy(int index);
+	void DieEnemy(int Index);
 
 	UFUNCTION(BlueprintCallable)
 	void DestroyCoin(int index);
@@ -67,8 +67,8 @@ public:
 private:
 	void init();
 
-	void initEnemy(int index);
-	void initCoin(int index);
+	void InitEnemy(TSubclassOf<AEnemy> Class);
+	void InitCoin(int32 Index);
 
 	void Spawn();
 	void SpawnCoin();
@@ -193,7 +193,10 @@ private:
 	// UPROPERTY 필수 — 안 붙이면 적/코인이 Destroy될 때 이 raw 포인터가 댕글링이 되어
 	// SpawnEnemy 등에서 역참조 시 크래시(액세스 위반)가 난다. UPROPERTY면 파괴 시 자동으로 null이 됨.
 	UPROPERTY()
-	TArray<AEnemy*> enemyPool;
+	TArray<AEnemy*> EnemyPool;
+
+	// 종류별 enemypool 인덱스 번호 (마치 stack구조로 4 6 8 쉬고있는 적군 대기)
+	TMap<UClass*, TArray<int32>> DormantByClass;
 
 	UPROPERTY()
 	TArray<ACoin*> CoinPool;
@@ -203,7 +206,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<AInfiniteMapGenerator> MapGenerator;
 
-	int enemy_size = 0;
+	int EnemySize = 0;
 	int CoinSize = 0;
 
 	float WavePhaseTime = 0.0f; // 시간
