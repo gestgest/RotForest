@@ -139,7 +139,8 @@ void AEnemy::MoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& R
 	{
 		if (CanAttack)
 		{
-			PlayAnimMontage(DefaultAttackMontage); //지속시간 매개변수 있음
+			//PlayAnimMontage(DefaultAttackMontage); // 지속시간 매개변수 있음
+			StartAttack();
 			//UE_LOG(LogTemp, Warning, TEXT("Montage Duration: %f"), duration);
 			CanAttack = false;
 		}
@@ -192,7 +193,10 @@ ACombatCharacter* AEnemy::FindTrackTarget()
 
 	return Reg->FindNearestOfEnemy(GetActorLocation(), ETeam::Ally, 2500);
 }
-
+void AEnemy::StartAttack()
+{
+	PlayAnimMontage(DefaultAttackMontage);
+}
 
 
 

@@ -127,7 +127,7 @@ void AZombieSlayerGameMode::InitCoin(int32 Index)
         spawnParams
     );
 
-    newCoin->setID(index);
+    newCoin->setID(Index);
     newCoin->SetCanGet(false);
 
     if (newCoin)
@@ -347,16 +347,15 @@ void AZombieSlayerGameMode::SpawnBurst(const FVector& PlayerLocation, int32 Leve
 // 평범한 생성
 void AZombieSlayerGameMode::SpawnDefaultEnemy(const FVector & PlayerLocation, int32 Level)
 {
-
     if (FMath::FRand() >= EnemyChance)
     {
         return;
     }
 
-    const int32 EnemySize = FMath::RandRange(DefaultSpawnEnemyMin, DefaultSpawnEnemyMax);
+    const int32 EnemyCount = FMath::RandRange(DefaultSpawnEnemyMin, DefaultSpawnEnemyMax);
 
     int32 Spawned = 0;
-    for (int32 i = 0; i < EnemySize; i++)
+    for (int32 i = 0; i < EnemyCount; i++)
     {
         AEnemy* Enemy = FindDormantEnemy(Level);
         if (!Enemy)
