@@ -139,10 +139,8 @@ void AEnemy::MoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& R
 	{
 		if (CanAttack)
 		{
-			//PlayAnimMontage(DefaultAttackMontage); // 지속시간 매개변수 있음
-			StartAttack();
-			//UE_LOG(LogTemp, Warning, TEXT("Montage Duration: %f"), duration);
 			CanAttack = false;
+			StartAttack();
 		}
 	}
 
@@ -195,7 +193,16 @@ ACombatCharacter* AEnemy::FindTrackTarget()
 }
 void AEnemy::StartAttack()
 {
-	PlayAnimMontage(DefaultAttackMontage);
+	if (aiController)
+	{
+		aiController->StopMovement();
+	}
+
+	// 몽타주가 비었거나 재생 실패 => 끝 이벤트가 안 오니 바로 풀어줌
+	if (PlayAnimMontage(DefaultAttackMontage) <= 0.0f)
+	{
+		CanAttack = true;
+	}
 }
 
 

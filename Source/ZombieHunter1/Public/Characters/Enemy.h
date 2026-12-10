@@ -141,10 +141,11 @@ public:
 	void SetID(int id);
 
 protected:
-	// 추격 가능한지 => 보스에서 갑자기 멈추는 기능으로 참조
-	virtual bool CanTrack() const { return true; }
+	// 추격 가능한지 => 공격 몽타주 중에는 false. 보스는 재정의
+	virtual bool CanTrack() const { return CanAttack; }
 	virtual ACombatCharacter* FindTrackTarget();
 	virtual void StartAttack();
+
 
 private:
 	bool hit();
@@ -169,4 +170,7 @@ private:
 	int32 BaseDamage = 0;
 
 	void TrackingPlayer();
+public:
+	// 플레이어 사망 연출 중인지
+	bool IsFrozen() const { return bFrozen; }
 };
