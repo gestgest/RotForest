@@ -72,7 +72,7 @@ AProjectile* UProjectilePoolSubsystem::Fire(TSubclassOf<AProjectile> ProjectileC
 		return nullptr;
 	}
 
-	const FVector Location = Shooter->GetTargetLocation() + Dir * MuzzleOffset + FVector(0.f, 0.f, MuzzleHeight);
+	const FVector Location = Shooter->GetActorLocation() + Dir * MuzzleOffset + FVector(0.f, 0.f, MuzzleHeight);
 	AProjectile* Projectile = Acquire(ProjectileClass, Location, Dir.Rotation(), Shooter, Shooter);
 
 	if (!Projectile)

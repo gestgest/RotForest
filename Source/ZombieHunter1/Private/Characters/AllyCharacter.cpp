@@ -1,7 +1,7 @@
 ﻿
 #include "Characters/AllyCharacter.h"
 #include "Characters/Enemy.h"
-#include "AI/RangedMove.h"
+#include "AI/RangedAction.h"
 
 #include "Jobs/JobComponent.h"
 #include "AIController.h"
@@ -221,10 +221,10 @@ void AAllyCharacter::UpdateDecision()
 	}
 	if (!AICon)
 	{
-		return;
+	return;
 	}
 	// 물러나기 0 => 다가가서 멈추기만
-	RangedMove::Update(AICon, this, CurrentTargetEnemy, Engage, 0.0f, 0.0f);
+	RangedAction::Update(AICon, this, CurrentTargetEnemy, Engage, 0.0f, 0.0f);
 
 }
 

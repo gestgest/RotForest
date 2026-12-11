@@ -41,7 +41,7 @@ void AEnemyArcher::Tick(float DeltaTime)
 		if (AimRemaining <= 0.f)
 		{
 			bAiming = false;
-			ShotCooldown = GetWorld()->GetTimeSeconds() + AttackInterval;
+			ShotCooldown = AttackInterval;
 			FireArrow();
 		}
 		return;
@@ -65,7 +65,7 @@ void AEnemyArcher::OnDeath()
 
 void AEnemyArcher::OnRevive()
 {
-	Super::OnDeath();
+	Super::OnRevive();
 	ResetArcher();
 }
 
@@ -126,4 +126,34 @@ void AEnemyArcher::HandleAttackNotify(FName NotifyName)
 
 void AEnemyArcher::FireArrow() 
 {
+	ACombatCharacter* Target = AimTarget.Get();
+	AimTarget = nullptr;
+
+	if (!ArrowClass || !Target || Target->GetIsDead())
+	{
+		return;
+	}
+
+	UProjectilePoolSubsystem* Pool = GetWorld()->GetSubsystem<UProjectilePoolSubsystem>();
+	if (!Pool)
+	{
+		return;
+	}
+
+	FVector Dir = Target->GetActorLocation() - GetActorLocation();
+	Dir.Z = 0.f;
+	if (!Dir.Normalize())
+	{
+		Dir = GetActorForwardVector();
+	}
+
+	if (!Pool->Fire(ArrowClass, this, Dir, ArrowSpeed, MuzzleOffset, MuzzleHeight, Damage, AttackRange + 200.f, bDebugCombat))
+	{
+		return;
+	}
+
+	if (AttackSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, AttackSound, GetActorLocation());
+	}
 }
