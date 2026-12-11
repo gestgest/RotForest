@@ -54,7 +54,7 @@ public: //핵심 함수
 	// 공격 몽타주를 반환. => 대체로 공격할때 호출
 	UAnimMontage* GetAttackMontageForJob(EJobType JobType) const;
 
-
+	virtual void Stun(float Duration);
 protected: //핵심 함수의 부품
 
 	// Virtual : 살아있음 → 죽음 전환 시 1회. 자식클래스가 AI 정지/콜리전 해제/연출 등을 구현.
@@ -208,6 +208,9 @@ protected: //핵심 함수의 부품
 
 	// SetHP가 호출.
 	void UpdateHPBar();
+	bool TickStun(float DeltaTime);
+
+
 
 	// 무기 슬롯을 Socket에 붙인다
 	bool AttachWeaponSlot(FName Socket);
@@ -224,7 +227,11 @@ protected: //핵심 함수의 부품
 	void ClearDesiredAimPoint();
 
 
-private: //부품 함수
+
+private:
+
+	float StunRemaining = 0.f;
+
 	// 메시 애님 인스턴스의 OnPlayMontageNotifyBegin에 바인딩 → HandleAttackNotify로 전달. 
 	UFUNCTION()
 	void OnMontageNotifyBegin(FName NotifyName, const FBranchingPointNotifyPayload& Payload);
@@ -258,6 +265,7 @@ public: //Property
 	int32 GetLevel() const { return Level; }
 
 	bool GetIsDead() { return IsDead; }
+	bool IsStunned() const { return StunRemaining > 0.f; }
 
 	UJobComponent* GetJobComponent() const { return CurrentJob; }
 	USkeletalMeshComponent* GetWeaponMeshComponent() const { return WeaponMeshComponent; }

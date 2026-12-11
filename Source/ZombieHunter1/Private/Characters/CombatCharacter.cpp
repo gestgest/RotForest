@@ -1,12 +1,19 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Characters/CombatCharacter.h"
+#include "Characters/CombatRegistrySubsystem.h"
+
 #include "Components/ChildActorComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Animation/AnimInstance.h"
 #include "Components/WidgetComponent.h" //머리 위 HP 바
+
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
+
+#include "Animation/AnimInstance.h"
+
 #include "UI/EnemyHPBarWidget.h"
-#include "Characters/CombatRegistrySubsystem.h"
+
 #include "Items/ItemDataAsset.h"
 
 #include "Engine/Engine.h" //화면 디버그 메시지(AddOnScreenDebugMessage)
@@ -460,6 +467,36 @@ void ACombatCharacter::ClearDamageReduction()
 	DamageTakenMultiplier = 1.0f;
 }
 
+void ACombatCharacter::Stun(float Duration)
+{
+	if (IsDead || Duration <= 0.f)
+	{
+		return;
+	}
+
+	StunRemaining = FMath::Max(StunRemaining, Duration);
+
+	// 이동 멈춰
+	GetCharacterMovement()->StopMovementImmediately();
+	if (AController* MyController = GetController())
+	{
+		MyController->StopMovement();
+	}
+	// Montage 멈춰
+	StopAnimMontage();
+}
+bool ACombatCharacter::TickStun(float DeltaTime)
+{
+	// 다 됐다면
+	if (StunRemaining <= 0.f)
+	{
+		return false;
+	}
+	StunRemaining -= DeltaTime;
+	return true;
+}
+
+
 void ACombatCharacter::AddHP(int32 add_hp)
 {
 	// 피해 감소
@@ -550,6 +587,7 @@ void ACombatCharacter::SetDead(bool bNewDead)
 {
 	const bool bWasDead = IsDead;
 	IsDead = bNewDead;
+	StunRemaining = 0.f;
 
 	// 전환 시점에만 1회씩 — 죽음/부활 처리가 중복 발동하지 않게.
 	if (bNewDead && !bWasDead)

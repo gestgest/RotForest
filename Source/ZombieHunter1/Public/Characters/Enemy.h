@@ -118,12 +118,14 @@ public:
 protected:
 	// 추격 가능한지 => 공격 몽타주 중에는 false. 보스는 재정의
 	virtual bool CanTrack() const { return CanAttack; }
+
+	// 적 찾기
 	virtual ACombatCharacter* FindTrackTarget();
 	virtual void StartAttack();
 
 	/** 추격 갱신 간격 — 플레이어가 가까울 때(초) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	float TrackNearInterval = 0.25f;
+	float DecideInterval = 0.25f;
 
 	/** 추격 갱신 간격 — TrackFarDistance보다 멀 때(초). 멀리 있는 적은 드물게 갱신(거리 LOD) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
@@ -144,6 +146,7 @@ protected:
 
 	FTimerHandle FadeTimer;
 	float FadeElapsed = 0.0f;
+	bool CanAttack;
 
 private:
 	bool hit();
@@ -155,7 +158,6 @@ private:
 	TWeakObjectPtr<ACombatCharacter> LastAttacker;
 
 	int enemy_id = -1;
-	bool CanAttack;
 
 	/** 다음 추격 갱신이 허용되는 월드 시간(초). TrackingPlayer가 이 시간 전 호출되면 무시. */
 	float NextTrackTime = 0.0f;

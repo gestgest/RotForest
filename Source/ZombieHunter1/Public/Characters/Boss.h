@@ -27,12 +27,13 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnDeath() override;
 
+	// 기절 면역
+	virtual void Stun(float Duration) override {}
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	virtual ACombatCharacter* FindTrackTarget() override;
-
 
 public:
 

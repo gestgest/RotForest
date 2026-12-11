@@ -147,11 +147,11 @@ void AMyPlayer::Tick(float DeltaTime)
     }
 
     // 기절
-    if (StunRemaining > 0.f)
+    if (TickStun(DeltaTime))
     {
-        StunRemaining -= DeltaTime;
         return;
     }
+
 
 
     const FTopDownInput Input = TopDownInput->Gather();
@@ -1009,20 +1009,6 @@ void AMyPlayer::GiveKillExp(int32 Amount, ACombatCharacter * Killer)
 
 }
 
-
-void AMyPlayer::Stun(float Duration)
-{
-    if (IsDead || Duration <= 0.f)
-    {
-        return;
-    }
-
-    // 기절 갱신
-    StunRemaining = FMath::Max(StunRemaining, Duration);
-
-    GetCharacterMovement()->StopMovementImmediately();
-    StopAnimMontage();
-}
 
 // 공격 사거리 반환
 float AMyPlayer::GetAutoTargetRange() const

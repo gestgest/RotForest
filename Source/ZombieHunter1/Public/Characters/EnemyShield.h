@@ -21,14 +21,15 @@ class ZOMBIEHUNTER1_API AEnemyShield : public AEnemy
 	GENERATED_BODY()
 	
 public:
-//	virtual void Tick(float DeltaTime) override;
-//	virtual void TakeHit(int32 Amount, ACombatCharacter* Attacker) override;
-//
-//protected:
-//	virtual void StartAttack() override;
-//	virtual bool CanTrack() const override;
-//	virtual void OnDeath() override;
-//	virtual void OnRevive() override;
+	virtual void Tick(float DeltaTime) override;
+
+	// 맞는 함수
+	virtual void TakeHit(int32 Amount, ACombatCharacter* Attacker) override;
+	virtual void Stun(float Duration) override;
+protected:
+	virtual void StartAttack() override;
+	virtual void OnDeath() override;
+	virtual void OnRevive() override;
 
 
 	// [방패]
@@ -96,6 +97,7 @@ private:
 	void SetState(EShieldState NewState);
 
 
+	TWeakObjectPtr<ACombatCharacter> ChargeTarget;
 	EShieldState State = EShieldState::Normal;
 	float StateTime = 0.f;
 	float ChargeCooldownRemaining = 0.f;
@@ -103,5 +105,8 @@ private:
 
 	float SavedWalkSpeed = 0.f;
 	FVector ChargeDir = FVector::ForwardVector;
+	bool bChargeHit = false;
+public:
+	virtual bool CanTrack() const override;
 
 };

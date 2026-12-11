@@ -71,6 +71,11 @@ void AAllyCharacter::Tick(float DeltaTime)
 		return; // 죽었으면 추격/공격 로직 정지
 	}
 
+	if (TickStun(DeltaTime))
+	{
+		return;
+	}
+
 	TimeSinceDecision += DeltaTime;
 
 	// 무거운 의사결정(전체 적 스캔 + 이동 명령)은 DecisionInterval마다만 실행.

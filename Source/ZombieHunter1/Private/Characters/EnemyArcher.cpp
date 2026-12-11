@@ -32,6 +32,12 @@ void AEnemyArcher::Tick(float DeltaTime)
 		return;
 	}
 
+	if (IsStunned())
+	{
+		bAiming = false;
+		return;
+	}
+
 	// 얼면 DeltaTime이 0이라 쿨도 같이 멈춘다
 	ShotCooldown -= DeltaTime;
 
@@ -51,7 +57,7 @@ void AEnemyArcher::Tick(float DeltaTime)
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (Now >= NextDecideTime)
 	{
-		NextDecideTime = Now + TrackNearInterval;
+		NextDecideTime = Now + DecideInterval;
 		Decide();
 	}
 }

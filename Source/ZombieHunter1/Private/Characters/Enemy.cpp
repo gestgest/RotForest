@@ -68,6 +68,12 @@ void AEnemy::BeginPlay()
 void AEnemy::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	if (TickStun(DeltaTime))
+	{
+		return;
+	}
+
 	TrackingPlayer();
 }
 
@@ -117,7 +123,7 @@ void AEnemy::TrackingPlayer()
 
 	const float targetDist = FVector::Dist2D(MyLocation, Target->GetActorLocation());
 
-	const float Interval = (targetDist > TrackFarDistance) ? TrackFarInterval : TrackNearInterval;
+	const float Interval = (targetDist > TrackFarDistance) ? TrackFarInterval : DecideInterval;
 	NextTrackTime = Now + Interval * FMath::FRandRange(0.9f, 1.1f);
 
 	if (aiController)

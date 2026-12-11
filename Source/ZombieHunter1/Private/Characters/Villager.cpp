@@ -59,6 +59,11 @@ void AVillager::Tick(float DeltaTime)
 		return;
 	}
 
+	if (TickStun(DeltaTime))
+	{
+		return;
+	}
+
 	// 도망 중인 경우
 	if (bFleeing)
 	{

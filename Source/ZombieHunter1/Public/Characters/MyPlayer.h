@@ -84,7 +84,6 @@ private: //평범한 변수 및 함수
 	UPROPERTY(EditAnywhere, Category = "Player|Stats", meta = (AllowPrivateAccess = "true", ClampMin="0.0", ClampMax="1.0"))
 	float KillAssistExpRatio = 0.5f;
 
-	float StunRemaining = 0.0f;
 
 	// [사운드]
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Audio", meta = (AllowPrivateAccess = "true"))
@@ -307,11 +306,6 @@ public: //Property Function
 	bool TrySpendMoney(int32 Amount);
 
 	void GiveKillExp(int32 Amount, ACombatCharacter* Killer);
-
-	// 기절 => 이동·공격 불가. 더 긴 쪽으로 갱신
-	void Stun(float Duration);
-
-	bool IsStunned() const { return StunRemaining > 0.0f; }
 
 	// 죽었는지
 	UFUNCTION(BlueprintCallable)
