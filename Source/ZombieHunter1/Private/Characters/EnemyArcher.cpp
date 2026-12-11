@@ -81,14 +81,20 @@ void AEnemyArcher::Decide()
 		State = ERangedAction::Approach;
 		return;
 	}
-	AI->SetFocus(Target);
 	State = RangedAction::Update(AI, this, Target, AttackRange, KeepAwayDistance, RetreatStep);
+	if (State == ERangedAction::Retreat)
+	{
+		AI->ClearFocus(EAIFocusPriority::Gameplay);
+	}
+	else
+	{
+		AI->SetFocus(Target);
+	}
 
 	if (State == ERangedAction::Hold)
 	{
 		StartAttack();
 	}
-
 }
 
 

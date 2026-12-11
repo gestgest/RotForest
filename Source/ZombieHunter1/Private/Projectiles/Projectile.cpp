@@ -294,6 +294,7 @@ void AProjectile::ApplyHit(ACombatCharacter* Victim)
 	{
 		return;
 	}
+	UE_LOG(LogTemp, Warning, TEXT("[Hit] %s -> %s (%d)"), *GetNameSafe(GetInstigator()), *GetNameSafe(Victim), Damage);
 
 	if (AEnemy* Enemy = Cast<AEnemy>(Victim))
 	{
