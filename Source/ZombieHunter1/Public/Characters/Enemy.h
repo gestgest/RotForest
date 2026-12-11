@@ -150,7 +150,11 @@ protected:
 
 private:
 	bool hit();
+	
+
 	void DebugHPShow();
+
+
 
 	// UPROPERTY — 컨트롤러가 파괴되면 자동 null. 안 그러면 OnDeath 등에서 댕글링 역참조 위험.
 	UPROPERTY()

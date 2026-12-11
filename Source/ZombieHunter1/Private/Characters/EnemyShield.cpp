@@ -101,7 +101,11 @@ void AEnemyShield::TakeHit(int32 Amount, ACombatCharacter* Attacker)
 		// 방패 애니메이션 (플레이중인 몽타주가 없는 경우)
 		if ((State == EShieldState::Normal || State == EShieldState::Recover )&& !GetCurrentMontage())
 		{
-			PlayAnimMontage(BlockMontage);
+			if (PlayAnimMontage(BlockMontage) > 0.0f)
+			{
+				// 막는 동안 제자리
+				GetController()->StopMovement();
+			}
 		}
 		if (BlockSound)
 		{
@@ -291,5 +295,7 @@ void AEnemyShield::OnRevive()
 
 bool AEnemyShield::CanTrack() const 
 {
-	return State == EShieldState::Normal;
+	// 만약 막는 모션을 한다면 쫒아가지마라
+	return State == EShieldState::Normal &&
+		CanAttack && GetCurrentMontage() != BlockMontage;
 }

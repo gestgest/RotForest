@@ -55,6 +55,10 @@ public: //핵심 함수
 	UAnimMontage* GetAttackMontageForJob(EJobType JobType) const;
 
 	virtual void Stun(float Duration);
+
+
+
+
 protected: //핵심 함수의 부품
 
 	// Virtual : 살아있음 → 죽음 전환 시 1회. 자식클래스가 AI 정지/콜리전 해제/연출 등을 구현.
@@ -191,7 +195,6 @@ protected: //핵심 함수의 부품
 	bool bDebugCombat = false;
 
 
-
 	// [함수]
 	// [생성자]
 	// 반드시 서브클래스 생성자에서만 호출할 것 => Companion 같은 생성자
@@ -209,8 +212,6 @@ protected: //핵심 함수의 부품
 	// SetHP가 호출.
 	void UpdateHPBar();
 	bool TickStun(float DeltaTime);
-
-
 
 	// 무기 슬롯을 Socket에 붙인다
 	bool AttachWeaponSlot(FName Socket);
@@ -254,7 +255,9 @@ public: //Property
 
 	void SetDamageReduction(float Reduction);
 	void ClearDamageReduction();
-
+	// 둔화
+	void AddSlow(const AActor* Source, float SpeedMultiplier);
+	void RemoveSlow(const AActor* Source);
 
 
 	//여기서 호출하면 인라인화된다.
