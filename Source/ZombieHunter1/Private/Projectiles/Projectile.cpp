@@ -118,10 +118,10 @@ void AProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComp, AActor* O
 		return; // 이미 풀로 반환됐는데 같은 프레임에 도착한 잔여 오버랩 이벤트 무시
 	}
 
-	AEnemy* HitEnemy = Cast<AEnemy>(OtherActor);
-	if (!HitEnemy)
+	ACombatCharacter* HitTarget = Cast<ACombatCharacter>(OtherActor);
+	if (!HitTarget || HitTarget->GetIsDead() || !IsHostile(HitTarget))
 	{
-		return; // 적이 아니면 통과 (벽/플레이어 등 무시)
+		return; // 내 기준 적이 아니면 통과 (벽/플레이어 등 무시)
 	}
 
 	// 범위 폭발: 적중 지점 주변의 모든 적에게 피해 (마법사 파이어볼 등)
@@ -142,21 +142,21 @@ void AProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComp, AActor* O
 				ExplosionRadius, 16, FColor::Red, false, 1.5f, 0, 2.0f);
 		}
 
-		TSet<AEnemy*> Damaged;
+		TSet<ACombatCharacter*> Damaged;
 		for (const FOverlapResult& O : Overlaps)
 		{
-			AEnemy* Enemy = Cast<AEnemy>(O.GetActor());
-			if (Enemy && !Enemy->GetIsDead() && !Damaged.Contains(Enemy))
+			ACombatCharacter* Victim = Cast<ACombatCharacter>(O.GetActor());
+			if (Victim && !Victim->GetIsDead() && IsHostile(Victim) && !Damaged.Contains(Victim))
 			{
-				Damaged.Add(Enemy);
-				ApplyHit(Enemy);
+				Damaged.Add(Victim);
+				ApplyHit(Victim);
 			}
 		}
 	}
 	else
 	{
 		// 단일 대상 (화살 등)
-		ApplyHit(HitEnemy);
+		ApplyHit(HitTarget);
 	}
 	
 	// 맞았는지 직업에게 알려주는 코드
@@ -164,7 +164,7 @@ void AProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComp, AActor* O
 	{
 		if (UJobComponent* Job = Shooter->GetJobComponent())
 		{
-			Job->OnProjectileHit(HitEnemy);
+			Job->OnProjectileHit(Cast<AEnemy>(HitTarget));
 		}
 	}
 
@@ -280,18 +280,33 @@ void AProjectile::RestartLifeTimer()
 	GetWorldTimerManager().SetTimer(LifeTimerHandle, this, &AProjectile::OnLifeExpired, MaxRange / Speed);
 }
 
-void AProjectile::ApplyHit(AEnemy* Enemy)
+bool AProjectile::IsHostile(ACombatCharacter* Victim) const
 {
-	if (!Enemy)
+	const ACombatCharacter* Shooter = Cast<ACombatCharacter>(GetInstigator());
+	const ETeam ShooterTeam = Shooter ? Shooter->TeamType : ETeam::Ally;
+
+	return Victim->TeamType != ShooterTeam && Victim->TeamType != ETeam::Neutral;
+}
+
+void AProjectile::ApplyHit(ACombatCharacter* Victim)
+{
+	if (!Victim)
 	{
 		return;
 	}
 
-	// 이건 뭐시
-	Enemy->TakeHit(Damage, Cast<ACombatCharacter>(GetInstigator()));
+	if (AEnemy* Enemy = Cast<AEnemy>(Victim))
+	{
+		Enemy->TakeHit(Damage, Cast<ACombatCharacter>(GetInstigator()));
+	}
+	else
+	{
+		Victim->AddHP(-Damage);
+	}
+
 
 	// 발사체(폭발 중심)에서 적을 향하는 수평 방향으로 넉백. 같은 위치면 진행 방향으로.
-	FVector Dir = Enemy->GetActorLocation() - GetActorLocation();
+	FVector Dir = Victim->GetActorLocation() - GetActorLocation();
 	Dir.Z = 0.0f;
 	if (!Dir.Normalize())
 	{
@@ -299,5 +314,5 @@ void AProjectile::ApplyHit(AEnemy* Enemy)
 	}
 
 	const FVector Force = Dir * KnockbackForce + FVector(0, 0, 100);
-	Enemy->LaunchCharacter(Force, false, false);
+	Victim->LaunchCharacter(Force, false, false);
 }

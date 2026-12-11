@@ -154,16 +154,8 @@ AProjectile* UJobComponent::SpawnProjectile(TSubclassOf<AProjectile> ProjectileC
 	AProjectile* Projectile = nullptr;
 	if (UProjectilePoolSubsystem* Pool = World->GetSubsystem<UProjectilePoolSubsystem>())
 	{
-		Projectile = Pool->Acquire(ProjectileClass, SpawnLocation, SpawnRotation, OwnerCharacter, OwnerCharacter);
-	}
-
-	if (Projectile)
-	{
-		Projectile->Damage = GetDamage(); // 직업의 데미지(설계값+강화분)를 발사체에 전달
-		Projectile->bDrawDebug = bDebugAttack; // 공격 디버그가 켜져 있으면 발사체 경로/적중범위도 그린다
-
-		Projectile->MaxRange = EngageRange + ProjectileRangeMargin;
-		Projectile->SetInitialSpeed(Speed);
+		Projectile = Pool->Fire(ProjectileClass, OwnerCharacter, Dir, Speed, MuzzleOffset, MuzzleHeight,
+			GetDamage(), EngageRange + ProjectileRangeMargin, bDebugAttack);
 	}
 	return Projectile;
 }

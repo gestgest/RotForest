@@ -4,7 +4,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "Characters/Enemy.h"
-#include "Coin.h"
+#include "Items/Coin.h"
 #include "Characters/MyPlayer.h"
 #include "NavigationSystem.h"
 #include "Kismet/GameplayStatics.h"

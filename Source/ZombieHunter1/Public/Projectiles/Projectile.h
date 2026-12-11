@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "Projectile.generated.h"
 
+class ACombatCharacter;
 class USphereComponent;
 class UProjectileMovementComponent;
 class USoundBase;
@@ -117,9 +118,9 @@ protected:
 		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
 		bool bFromSweep, const FHitResult& SweepResult);
 
+	// 쏜 쪽과 팀이 다르면 true (중립 제외)
+	bool IsHostile(ACombatCharacter* Victim) const;
+
 	// 적 하나에게 피해 + 폭발/발사 중심에서 바깥 방향으로 넉백 
-	void ApplyHit(class AEnemy* Enemy);
-
-
-
+	void ApplyHit(class ACombatCharacter* Enemy);
 };

@@ -1,9 +1,9 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "ZombieSlayerGameMode.h"
+#include "Core/ZombieSlayerGameMode.h"
 
-#include "InfiniteMapGenerator.h"
+#include "Map/InfiniteMapGenerator.h"
 
 #include "Sound/SoundBase.h"
 #include "Characters/CombatRegistrySubsystem.h" // 보스까지 포함해 적 전체를 훑기 위해

@@ -1,7 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "ZombieGameInstance.h"
+#include "Core/ZombieGameInstance.h"
 #include "Jobs/JobUILibrary.h"
 
 FText UZombieGameInstance::GetJobDisplayName(EJobType JobType) const

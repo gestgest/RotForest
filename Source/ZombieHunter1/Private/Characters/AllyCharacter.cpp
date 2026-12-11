@@ -1,14 +1,16 @@
 ﻿
 #include "Characters/AllyCharacter.h"
+#include "Characters/Enemy.h"
+#include "AI/RangedMove.h"
 
 #include "Jobs/JobComponent.h"
-#include "Characters/Enemy.h"
 #include "AIController.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimInstance.h"
+
 #include "DrawDebugHelpers.h" //진단 디버그
 #include "Engine/Engine.h"     //GEngine 화면 메시지
 
@@ -221,17 +223,8 @@ void AAllyCharacter::UpdateDecision()
 	{
 		return;
 	}
-
-	if (Dist > Engage)
-	{
-		// 사거리 밖 → 적에게 접근 (조금 더 가깝게 멈추도록 수용 반경을 줄임)
-		AICon->MoveToActor(CurrentTargetEnemy, Engage * 0.8f, false);
-	}
-	else
-	{
-		// 사거리 안 → 멈추고 공격 (조준/공격 타이밍은 Tick이 매 프레임 처리)
-		AICon->StopMovement();
-	}
+	// 물러나기 0 => 다가가서 멈추기만
+	RangedMove::Update(AICon, this, CurrentTargetEnemy, Engage, 0.0f, 0.0f);
 
 }
 

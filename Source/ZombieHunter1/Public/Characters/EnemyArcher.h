@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Characters/Enemy.h"
+#include "AI/RangedAction.h"
 #include "EnemyArcher.generated.h"
 
 enum class EArcherState : uint8
@@ -20,15 +21,18 @@ class ZOMBIEHUNTER1_API AEnemyArcher : public AEnemy
 	GENERATED_BODY()
 	
 public:
-//	AEnemyArcher();
-//
-//	virtual void Tick(float DeltaTime) override;
-//protected:
-//	virtual void HandleAttackNotify(FName NotifyName) override;
-//	virtual bool CanTrack() const override;
-//	virtual void OnDeath() override;
-//	virtual void OnRevive() override;
+	AEnemyArcher();
 
+	virtual void Tick(float DeltaTime) override;
+protected:
+	virtual void StartAttack() override;
+	virtual void HandleAttackNotify(FName NotifyName) override;
+	virtual bool CanTrack() const override { return false; }
+	virtual void OnDeath() override;
+	virtual void OnRevive() override;
+
+	UPROPERTY(EditAnywhere, Category="Archer")
+	TSubclassOf<AProjectile> ArrowClass;
 
 	// 이 거리(cm) 안으로 오면 뒤로 물러남
 	UPROPERTY(EditAnywhere, Category = "Archer")
@@ -51,4 +55,19 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Archer")
 	float MuzzleHeight = 60.0f;
+
+private:
+	void Decide();
+	void FireArrow();
+	void ResetArcher();
+
+	ERangedAction State = ERangedAction::Approach;
+
+	TWeakObjectPtr<ACombatCharacter> AimTarget;
+	bool bAiming = false;
+	float AimRemaining = 0.f;
+
+	// 절약용
+	float NextDecideTime = 0.f;
+	float ShotCooldown = 0.f;
 };

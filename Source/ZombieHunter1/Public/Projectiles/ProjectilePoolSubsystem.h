@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -32,17 +32,24 @@ class ZOMBIEHUNTER1_API UProjectilePoolSubsystem : public UWorldSubsystem
 	GENERATED_BODY()
 
 public:
-	/** 풀에서 발사체를 꺼내(없으면 새로 스폰) 지정 위치/방향으로 활성화해 반환. 실패 시 nullptr. */
-	AProjectile* Acquire(TSubclassOf<AProjectile> ProjectileClass,
-		const FVector& Location, const FRotator& Rotation,
-		AActor* InOwner, APawn* InInstigator);
+
+	// 주인 앞(MuzzleOffset, MuzzleHeight)에서 Dir로 발사. 실패 시 nullptr
+	AProjectile* Fire(TSubclassOf<AProjectile> ProjectileClass, APawn* Shooter, const FVector& Dir,
+		float Speed, float MuzzleOffset, float MuzzleHeight,
+		int32 Damage, float MaxRange, bool bDebug);
 
 	/** 발사체를 풀로 되돌린다. 호출 전에 이미 비활성화(DeactivateForPool)된 상태여야 한다.
 	 *  AProjectile::ReturnToPool이 호출하므로 외부에서 직접 부를 일은 없다. */
 	void Release(AProjectile* Projectile);
 
 private:
-	/** 발사체 클래스 → 쉬고 있는 인스턴스 목록. UPROPERTY라 파괴된 액터는 GC가 null로 청소한다. */
+	// 풀에서 발사체를 꺼내(없으면 새로 스폰) 지정 위치/방향으로 활성화해 반환. 실패 시 nullptr.
+	AProjectile* Acquire(TSubclassOf<AProjectile> ProjectileClass,
+		const FVector& Location, const FRotator& Rotation,
+		AActor* InOwner, APawn* InInstigator);
+
+
+	// 발사체 클래스 → 쉬고 있는 인스턴스 목록. UPROPERTY라 파괴된 액터는 GC가 null로 청소한다.
 	UPROPERTY()
 	TMap<TSubclassOf<AProjectile>, FProjectilePoolEntry> Pools;
 };

@@ -6,8 +6,8 @@
 
 #include "Engine/OverlapResult.h"
 
-#include "InfiniteMapGenerator.h" // 클리어 기록을 남길 곳 (POIStates)
-#include "ZombieSlayerGameMode.h" // 좀비 강화
+#include "Map/InfiniteMapGenerator.h" // 클리어 기록을 남길 곳 (POIStates)
+#include "Core/ZombieSlayerGameMode.h" // 좀비 강화
 
 #include "Items/WeaponPickup.h" // 바닥에 떨굴 전리품
 #include "Items/ItemDataAsset.h"

@@ -1,4 +1,4 @@
-﻿#include "InfiniteMapGenerator.h"
+﻿#include "Map/InfiniteMapGenerator.h"
 
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"

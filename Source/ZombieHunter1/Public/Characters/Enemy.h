@@ -52,9 +52,7 @@ public:
 	void MoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result);
 
 	UFUNCTION() //몽타주의 delegate에 추가하려면 필수다.
-		void OnMontageEnded(UAnimMontage* Montage, bool bInterrupted);
-
-
+	void OnMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 
 
 
@@ -75,29 +73,6 @@ public:
 	//////////////////////////////////////////////////////////////////////////
 	// 추격 갱신 간격 (AI 틱 최적화 — 매 프레임 경로 재요청 금지)
 
-	/** 추격 갱신 간격 — 플레이어가 가까울 때(초) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	float TrackNearInterval = 0.25f;
-
-	/** 추격 갱신 간격 — TrackFarDistance보다 멀 때(초). 멀리 있는 적은 드물게 갱신(거리 LOD) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	float TrackFarInterval = 0.8f;
-
-	/** 이 거리(cm)보다 멀면 TrackFarInterval을 사용 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	float TrackFarDistance = 2000.0f;
-
-	UPROPERTY(EditAnywhere, Category = "Death")
-	float FadeDelay = 2.0f;
-
-	UPROPERTY(EditAnywhere, Category = "Death")
-	float FadeDuration = 1.0f;
-
-	UPROPERTY(EditAnywhere, Category = "Death")
-	float FadeStep = 0.03f;
-
-	FTimerHandle FadeTimer;
-	float FadeElapsed = 0.0f;
 
 
 
@@ -146,6 +121,29 @@ protected:
 	virtual ACombatCharacter* FindTrackTarget();
 	virtual void StartAttack();
 
+	/** 추격 갱신 간격 — 플레이어가 가까울 때(초) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
+	float TrackNearInterval = 0.25f;
+
+	/** 추격 갱신 간격 — TrackFarDistance보다 멀 때(초). 멀리 있는 적은 드물게 갱신(거리 LOD) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
+	float TrackFarInterval = 0.8f;
+
+	/** 이 거리(cm)보다 멀면 TrackFarInterval을 사용 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
+	float TrackFarDistance = 2000.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Death")
+	float FadeDelay = 2.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Death")
+	float FadeDuration = 1.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Death")
+	float FadeStep = 0.03f;
+
+	FTimerHandle FadeTimer;
+	float FadeElapsed = 0.0f;
 
 private:
 	bool hit();

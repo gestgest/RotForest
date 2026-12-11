@@ -1,7 +1,10 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Projectiles/ProjectilePoolSubsystem.h"
 #include "Projectiles/Projectile.h"
+
+#include "GameFramework/Pawn.h"
+
 #include "Engine/World.h"
 
 AProjectile* UProjectilePoolSubsystem::Acquire(TSubclassOf<AProjectile> ProjectileClass,
@@ -57,6 +60,31 @@ AProjectile* UProjectilePoolSubsystem::Acquire(TSubclassOf<AProjectile> Projecti
 	{
 		Projectile->ActivateFromPool(); // 충돌/이동/수명타이머 재가동
 	}
+	return Projectile;
+}
+
+AProjectile* UProjectilePoolSubsystem::Fire(TSubclassOf<AProjectile> ProjectileClass, APawn* Shooter, const FVector& Dir,
+	float Speed, float MuzzleOffset, float MuzzleHeight,
+	int32 Damage, float MaxRange, bool bDebug)
+{
+	if (!ProjectileClass || !Shooter)
+	{
+		return nullptr;
+	}
+
+	const FVector Location = Shooter->GetTargetLocation() + Dir * MuzzleOffset + FVector(0.f, 0.f, MuzzleHeight);
+	AProjectile* Projectile = Acquire(ProjectileClass, Location, Dir.Rotation(), Shooter, Shooter);
+
+	if (!Projectile)
+	{
+		return nullptr;
+	}
+
+	//Setting
+	Projectile->Damage = Damage;
+	Projectile->bDrawDebug = bDebug;
+	Projectile->MaxRange = MaxRange;
+	Projectile->SetInitialSpeed(Speed);
 	return Projectile;
 }
 

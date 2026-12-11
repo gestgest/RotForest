@@ -3,7 +3,7 @@
 #include "Zones/CompanionSpawnZone.h"
 #include "Characters/MyPlayer.h"
 #include "Characters/PartyComponent.h"
-#include "ZombieGameInstance.h"
+#include "Core/ZombieGameInstance.h"
 #include "Engine/Engine.h"
 
 bool ACompanionSpawnZone::CanInteract(AMyPlayer* Player, FText& OutFailMsg) const

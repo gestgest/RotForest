@@ -1,4 +1,4 @@
-﻿#include "InfiniteMapGenerator.h"
+﻿#include "Map/InfiniteMapGenerator.h"
 
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"

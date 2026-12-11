@@ -52,8 +52,8 @@
 
 #include "Characters/PartyComponent.h" //동료 파티(섭외·장비 배분)
 
-#include "ZombieGameInstance.h" // 직업 선택 씬에서 고른 직업 읽기
-#include "ZombieSlayerGameMode.h" // 사망 시 적 시간 정지(SetEnemiesFrozen)
+#include "Core/ZombieGameInstance.h" // 직업 선택 씬에서 고른 직업 읽기
+#include "Core/ZombieSlayerGameMode.h" // 사망 시 적 시간 정지(SetEnemiesFrozen)
 
 
 // 생성자

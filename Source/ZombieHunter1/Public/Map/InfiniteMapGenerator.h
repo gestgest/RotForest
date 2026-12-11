@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "POIState.h" 
+#include "Map/POIState.h" 
 #include "InfiniteMapGenerator.generated.h"
 
 class UStaticMesh;

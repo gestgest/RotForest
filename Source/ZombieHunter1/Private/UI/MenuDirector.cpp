@@ -15,7 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h" //QuitGame
 
-#include "MenuGameMode.h"
+#include "Core/MenuGameMode.h"
 
 // Sets default values
 AMenuDirector::AMenuDirector()
