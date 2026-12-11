@@ -92,7 +92,7 @@ public:
 	// 새 적 상태로 리셋 (HP 등). 스폰/리쉬 시 호출
 	void ResetForSpawn();
 
-	void TakeHit(int32 Amount, ACombatCharacter* Attacker);
+	virtual void TakeHit(int32 Amount, ACombatCharacter* Attacker);
 
 
 
