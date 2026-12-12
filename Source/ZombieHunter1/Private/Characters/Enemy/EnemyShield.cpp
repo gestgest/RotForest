@@ -1,5 +1,5 @@
-﻿#include "Characters/EnemyShield.h"
-#include "Characters/MyPlayer.h"
+﻿#include "Characters/Enemy/EnemyShield.h"
+#include "Characters/Ally/MyPlayer.h"
 
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"

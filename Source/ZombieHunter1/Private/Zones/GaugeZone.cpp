@@ -2,8 +2,8 @@
 
 #include "Zones/GaugeZone.h"
 
-#include "Characters/MyPlayer.h"
-#include "Characters/BuildingNpc.h"
+#include "Characters/Ally/MyPlayer.h"
+#include "Characters/Neutral/BuildingNpc.h"
 #include "Characters/CombatCharacter.h"
 
 #include "Components/BoxComponent.h"

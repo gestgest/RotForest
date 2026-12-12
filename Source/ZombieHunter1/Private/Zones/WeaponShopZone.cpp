@@ -1,5 +1,5 @@
 ﻿#include "Zones/WeaponShopZone.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "Items/ItemDataAsset.h"
 #include "Items/WeaponPickup.h"
 #include "Components/SkeletalMeshComponent.h"

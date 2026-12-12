@@ -3,7 +3,7 @@
 #include "Animation/CombatAnimInstance.h"
 
 #include "Characters/CombatCharacter.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Ally/MyPlayer.h"
 
 #include "Jobs/JobComponent.h"
 

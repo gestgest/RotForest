@@ -1,7 +1,7 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
-#include "Characters/Enemy.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Enemy/Enemy.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "Characters/Companion.h" //동료도 추격 대상
 #include "Characters/CombatRegistrySubsystem.h"
 

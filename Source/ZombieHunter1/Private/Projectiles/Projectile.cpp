@@ -1,7 +1,7 @@
 ﻿#include "Projectiles/Projectile.h"
 #include "Projectiles/ProjectilePoolSubsystem.h"
 
-#include "Characters/Enemy.h"
+#include "Characters/Enemy/Enemy.h"
 #include "Characters/CombatCharacter.h"
 
 #include "Jobs/JobComponent.h"

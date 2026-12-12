@@ -3,7 +3,7 @@
 #include "Jobs/ArcherJob.h"
 
 #include "Jobs/SkillDataAsset.h"
-#include "Characters/Enemy.h"
+#include "Characters/Enemy/Enemy.h"
 
 #include "Projectiles/Projectile.h"
 

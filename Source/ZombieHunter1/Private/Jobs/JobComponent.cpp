@@ -2,8 +2,8 @@
 
 #include "Jobs/JobComponent.h"
 
-#include "Characters/Enemy.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Enemy/Enemy.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "Characters/CombatCharacter.h"
 
 #include "Projectiles/Projectile.h"

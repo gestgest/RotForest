@@ -1,7 +1,7 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Zones/WeaponUpgradeZone.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Ally/MyPlayer.h"
 
 int32 AWeaponUpgradeZone::GetCostFor(AMyPlayer* Player) const
 {

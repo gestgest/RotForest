@@ -1,8 +1,8 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "Characters/MyPlayer.h"
-#include "Characters/Enemy.h"
+#include "Characters/Ally/MyPlayer.h"
+#include "Characters/Enemy/Enemy.h"
 #include "Characters/Companion.h"
 
 #include "Blueprint/UserWidget.h"

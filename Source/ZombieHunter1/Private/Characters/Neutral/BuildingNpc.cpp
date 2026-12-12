@@ -1,4 +1,4 @@
-﻿#include "Characters/BuildingNpc.h"
+﻿#include "Characters/Neutral/BuildingNpc.h"
 #include "AIController.h"
 #include "Navigation/PathFollowingComponent.h"
 

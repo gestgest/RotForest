@@ -1,7 +1,7 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "Characters/GuardCharacter.h"
+#include "Characters/Neutral/GuardCharacter.h"
 #include "AIController.h"
 
 void AGuardCharacter::MoveToAnchor()

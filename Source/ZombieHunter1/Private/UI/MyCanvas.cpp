@@ -8,7 +8,7 @@
 #include "UI/BossStatusWidget.h"
 #include "UI/HPBar.h"
 
-#include "Characters/Boss.h"
+#include "Characters/Enemy/Boss.h"
 
 #include "kismet/GameplayStatics.h"
 #include "Engine/Engine.h" //GEngine 화면 디버그

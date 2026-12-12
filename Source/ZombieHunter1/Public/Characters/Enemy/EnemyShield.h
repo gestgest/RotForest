@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Characters/Enemy.h"
+#include "Characters/Enemy/Enemy.h"
 #include "EnemyShield.generated.h"
 
 

@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Characters/Villager.h"
+#include "Characters/Neutral/Villager.h"
 #include "BuildingNpc.generated.h"
 
 /**

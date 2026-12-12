@@ -3,9 +3,9 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
-#include "Characters/Enemy.h"
+#include "Characters/Enemy/Enemy.h"
 #include "Items/Coin.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "NavigationSystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/TargetPoint.h"  // ATargetPoint 클래스 정의

@@ -5,7 +5,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "TimerManager.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "Characters/PartyComponent.h"
 #include "Characters/CombatCharacter.h"
 #include "Component/InventoryComponent.h"

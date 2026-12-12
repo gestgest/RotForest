@@ -9,8 +9,8 @@
 #include "Zones/MoneyPadZone.h"
 #include "Zones/GaugeZone.h"
 
-#include "Characters/GuardCharacter.h"
-#include "Characters/Villager.h"
+#include "Characters/Neutral/GuardCharacter.h"
+#include "Characters/Neutral/Villager.h"
 
 // 마을 v1: 마을 안의 오브젝트 생성 (무기고, npc 같은거)
 void AInfiniteMapGenerator::SetupVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream)

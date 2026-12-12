@@ -3,7 +3,7 @@
 
 #include "Zones/ChurchHealZone.h"
 
-#include "Characters/MyPlayer.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "Characters/Companion.h"
 #include "Characters/PartyComponent.h"
 

@@ -1,5 +1,5 @@
-﻿#include "Characters/Boss.h"
-#include "Characters/MyPlayer.h"
+﻿#include "Characters/Enemy/Boss.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "Characters/CombatRegistrySubsystem.h"
 
 #include "GameFramework/CharacterMovementComponent.h"

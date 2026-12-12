@@ -7,7 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"
 
-#include "Characters/Boss.h"
+#include "Characters/Enemy/Boss.h"
 
 //보스 나오는 구역(역병마을) 생성
 void AInfiniteMapGenerator::SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, const FVector Center, FMapChunk& Chunk, FRandomStream& Stream)

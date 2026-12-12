@@ -1,4 +1,4 @@
-﻿#include "Characters/CommonVillager.h"
+﻿#include "Characters/Neutral/CommonVillager.h"
 #include "AIController.h"
 
 #include "NavigationSystem.h"

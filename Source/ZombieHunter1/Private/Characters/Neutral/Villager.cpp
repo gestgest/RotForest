@@ -1,6 +1,6 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
-#include "Characters/Villager.h"
+#include "Characters/Neutral/Villager.h"
 #include "Characters/CombatRegistrySubsystem.h"
 
 #include "GameFramework/CharacterMovementComponent.h"

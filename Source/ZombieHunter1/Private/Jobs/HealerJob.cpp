@@ -5,8 +5,8 @@
 
 #include "Characters/CombatCharacter.h"
 #include "Characters/Companion.h"
-#include "Characters/Enemy.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Enemy/Enemy.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "Characters/CombatRegistrySubsystem.h"
 
 #include "Projectiles/Projectile.h"

@@ -2,7 +2,7 @@
 
 
 #include "Projectiles/FireZone.h"
-#include "Characters/Enemy.h"
+#include "Characters/Enemy/Enemy.h"
 
 #include "Engine/World.h"
 #include "Engine/OverlapResult.h"

@@ -1,7 +1,7 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Zones/CompanionSpawnZone.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Ally/MyPlayer.h"
 #include "Characters/PartyComponent.h"
 #include "Core/ZombieGameInstance.h"
 #include "Engine/Engine.h"

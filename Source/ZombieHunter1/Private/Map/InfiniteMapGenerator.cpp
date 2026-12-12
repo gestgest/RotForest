@@ -17,7 +17,7 @@
 
 #include "Zones/MoneyPadZone.h" // 마을 발판 상태 저장/복원
 
-#include "Characters/Boss.h" 
+#include "Characters/Enemy/Boss.h" 
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"

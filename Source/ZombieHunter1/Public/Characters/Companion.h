@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Characters/AllyCharacter.h"
+#include "Characters/Ally/AllyCharacter.h"
 #include "Companion.generated.h"
 
 // 아군 AI 동료

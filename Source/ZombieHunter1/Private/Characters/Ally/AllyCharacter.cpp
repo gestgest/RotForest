@@ -1,6 +1,6 @@
 ﻿
-#include "Characters/AllyCharacter.h"
-#include "Characters/Enemy.h"
+#include "Characters/Ally/AllyCharacter.h"
+#include "Characters/Enemy/Enemy.h"
 #include "AI/RangedAction.h"
 
 #include "Jobs/JobComponent.h"

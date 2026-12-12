@@ -4,7 +4,7 @@
 #include "Characters/PartyComponent.h"
 #include "Characters/Companion.h"
 #include "Characters/CombatCharacter.h"
-#include "Characters/MyPlayer.h" //획득 문구 표시(ShowNotification)
+#include "Characters/Ally/MyPlayer.h" //획득 문구 표시(ShowNotification)
 #include "Jobs/JobComponent.h"
 #include "Items/ItemDataAsset.h"
 #include "GameFramework/Character.h"

@@ -3,7 +3,7 @@
 #include "Zones/ItemSellZone.h"
 #include "Component/InventoryComponent.h"
 #include "Items/ItemDataAsset.h"
-#include "Characters/MyPlayer.h"
+#include "Characters/Ally/MyPlayer.h"
 
 
 bool AItemSellZone::CanInteract(AMyPlayer* Player, FText& OutFailMsg) const
