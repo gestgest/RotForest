@@ -62,6 +62,7 @@ void AEnemyShield::StartAttack()
 		CanAttack = true;
 		return;
 	}
+	bEngaged = true;
 	Super::StartAttack();
 }
 
@@ -93,8 +94,14 @@ bool AEnemyShield::IsFrontHit(const ACombatCharacter* Attacker) const
 
 void AEnemyShield::TakeHit(int32 Amount, ACombatCharacter* Attacker)
 {
+	if (IsDead)
+	{
+		return;
+	}
+	bEngaged = true;
+
 	// 방패로 막은 경우
-	if (!IsDead && IsFrontHit(Attacker))
+	if (IsFrontHit(Attacker))
 	{
 		Amount = FMath::Max(1, FMath::RoundToInt(Amount * (1.f - BlockReduction)));
 
@@ -120,7 +127,7 @@ void AEnemyShield::TakeHit(int32 Amount, ACombatCharacter* Attacker)
 // 돌진 시작
 void AEnemyShield::TryStartCharge()
 {
-	if (ChargeCooldownRemaining > 0.f)
+	if (!bEngaged || ChargeCooldownRemaining > 0.f)
 	{
 		return;
 	}
@@ -277,6 +284,7 @@ void AEnemyShield::OnDeath()
 	}
 	State = EShieldState::Normal;
 	ChargeTarget = nullptr;
+	bEngaged = false;
 
 
 	Super::OnDeath();
@@ -291,6 +299,7 @@ void AEnemyShield::OnRevive()
 	ChargeCooldownRemaining = 0.0f;
 	NextDecideTime = 0.0f;
 	bChargeHit = false;
+	bEngaged = false;
 }
 
 bool AEnemyShield::CanTrack() const 

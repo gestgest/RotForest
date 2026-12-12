@@ -106,6 +106,7 @@ private:
 	float SavedWalkSpeed = 0.f;
 	FVector ChargeDir = FVector::ForwardVector;
 	bool bChargeHit = false;
+	bool bEngaged = false;
 public:
 	virtual bool CanTrack() const override;
 

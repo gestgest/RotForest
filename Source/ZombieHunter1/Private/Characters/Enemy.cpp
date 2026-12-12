@@ -208,7 +208,12 @@ void AEnemy::StartAttack()
 	if (PlayAnimMontage(DefaultAttackMontage) <= 0.0f)
 	{
 		CanAttack = true;
+		return;
 	}
+
+	FOnMontageEnded EndDelegate;
+	EndDelegate.BindUObject(this, &AEnemy::OnMontageEnded);
+	GetMesh()->GetAnimInstance()->Montage_SetEndDelegate(EndDelegate, DefaultAttackMontage);
 }
 
 
