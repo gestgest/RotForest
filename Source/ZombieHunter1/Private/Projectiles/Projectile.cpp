@@ -119,7 +119,7 @@ void AProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComp, AActor* O
 	}
 
 	ACombatCharacter* HitTarget = Cast<ACombatCharacter>(OtherActor);
-	if (!HitTarget || HitTarget->GetIsDead() || !IsHostile(HitTarget))
+	if (!HitTarget || HitTarget->GetIsDead() || !IsValidTarget(HitTarget))
 	{
 		return; // 내 기준 적이 아니면 통과 (벽/플레이어 등 무시)
 	}
@@ -146,7 +146,7 @@ void AProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComp, AActor* O
 		for (const FOverlapResult& O : Overlaps)
 		{
 			ACombatCharacter* Victim = Cast<ACombatCharacter>(O.GetActor());
-			if (Victim && !Victim->GetIsDead() && IsHostile(Victim) && !Damaged.Contains(Victim))
+			if (Victim && !Victim->GetIsDead() && IsValidTarget(Victim) && !Damaged.Contains(Victim))
 			{
 				Damaged.Add(Victim);
 				ApplyHit(Victim);
@@ -280,12 +280,12 @@ void AProjectile::RestartLifeTimer()
 	GetWorldTimerManager().SetTimer(LifeTimerHandle, this, &AProjectile::OnLifeExpired, MaxRange / Speed);
 }
 
-bool AProjectile::IsHostile(ACombatCharacter* Victim) const
+bool AProjectile::IsValidTarget(ACombatCharacter* Victim) const
 {
 	const ACombatCharacter* Shooter = Cast<ACombatCharacter>(GetInstigator());
 	const ETeam ShooterTeam = Shooter ? Shooter->TeamType : ETeam::Ally;
 
-	return Victim->TeamType != ShooterTeam && Victim->TeamType != ETeam::Neutral;
+	return ACombatCharacter::CanAttackTeam(ShooterTeam, Victim->TeamType);
 }
 
 void AProjectile::ApplyHit(ACombatCharacter* Victim)

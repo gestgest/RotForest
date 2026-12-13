@@ -87,6 +87,25 @@ void ACombatCharacter::OnMontageNotifyBegin(FName NotifyName, const FBranchingPo
 	HandleAttackNotify(NotifyName);
 }
 
+// 가장 느린 장판을 찾자
+void ACombatCharacter::RefreshSlow()
+{
+	float NewSlow = 1.f;
+	for (const TPair<TObjectKey<AActor>, float>& Pair : SlowSources)
+	{
+		NewSlow = FMath::Min(NewSlow, Pair.Value);
+	}
+
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+
+	if (!Move || FMath::IsNearlyEqual(NewSlow, CurrentSlow))
+	{
+		return;
+	}
+	Move->MaxWalkSpeed = BaseWalkSpeed * NewSlow;
+	CurrentSlow = NewSlow;
+}
+
 //DesiredAimPoint 설정
 void ACombatCharacter::SetDesiredAimPoint(const FVector& Point)
 {
@@ -467,6 +486,22 @@ void ACombatCharacter::ClearDamageReduction()
 	DamageTakenMultiplier = 1.0f;
 }
 
+// slow map 넣기
+void ACombatCharacter::AddSlow(const AActor* Source, float SpeedMultiplier)
+{
+	// 0 나누기 방지
+	SlowSources.Add(Source, FMath::Clamp(SpeedMultiplier, 0.05f, 1.f));
+	RefreshSlow();
+}
+
+// slow map 빼기
+void ACombatCharacter::RemoveSlow(const AActor * Source)
+{
+	SlowSources.Remove(Source);
+	RefreshSlow();
+}
+
+
 void ACombatCharacter::Stun(float Duration)
 {
 	if (IsDead || Duration <= 0.f)
@@ -597,5 +632,17 @@ void ACombatCharacter::SetDead(bool bNewDead)
 	else if (!bNewDead && bWasDead)
 	{
 		OnRevive();
+	}
+}
+
+bool ACombatCharacter::CanAttackTeam(ETeam Attacker, ETeam Victim)
+{
+	switch (Attacker) {
+	case ETeam::Enemy:
+		return Victim != ETeam::Enemy;
+	case ETeam::Ally:
+		return Victim == ETeam::Enemy;
+	default:
+		return false;
 	}
 }

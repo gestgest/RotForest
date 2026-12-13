@@ -3,14 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/Actor.h"
+#include "Projectiles/Zone.h"
 #include "FireZone.generated.h"
 
 class ACombatCharacter;
 class UNiagaraComponent;
 
 UCLASS()
-class ZOMBIEHUNTER1_API AFireZone : public AActor
+class ZOMBIEHUNTER1_API AFireZone : public AZone
 {
 	GENERATED_BODY()
 	
@@ -19,33 +19,12 @@ public:
 
 	void Init(int NewDamage, ACombatCharacter* NewOwner);
 protected:
-	// Called when the game starts or when spawned
-	virtual void BeginPlay() override;
-
-	void DealDamage();
-
+	virtual void OnZoneTick(const TArray<ACombatCharacter*>& Inside) override;
 
 	UPROPERTY(VisibleAnywhere)
 	UNiagaraComponent* Effect;
 
-
-	UPROPERTY(EditAnywhere, Category = "FireZone")
-	float Radius = 300.f;
-
-	UPROPERTY(EditAnywhere, Category = "FireZone")
-	float Duration = 5.0f;
-
-	UPROPERTY(EditAnywhere, Category = "FireZone")
-	float TickInterval = 0.5f;
-	
-	UPROPERTY(EditAnywhere, Category = "FireZone")
-	bool bDrawDebug = false;
-
-
 private:
-	FTimerHandle DamageTimer;
-	TWeakObjectPtr<ACombatCharacter> OwnerCharacter;
-
 	float Damage;
 
 };

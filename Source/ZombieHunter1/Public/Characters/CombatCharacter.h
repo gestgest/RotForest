@@ -231,12 +231,18 @@ protected: //핵심 함수의 부품
 
 private:
 
+	// map으로 한 이유 : 둔화장판이 여러 개인데 하나에 빠져나간 경우, 하나를 O(1)로 찾기위해
+	TMap<TObjectKey<AActor>, float> SlowSources; 
+	float CurrentSlow = 1.f; // 둔화율
+	float BaseWalkSpeed = 0.f; // 기본 속도
 	float StunRemaining = 0.f;
 
 	// 메시 애님 인스턴스의 OnPlayMontageNotifyBegin에 바인딩 → HandleAttackNotify로 전달. 
 	UFUNCTION()
 	void OnMontageNotifyBegin(FName NotifyName, const FBranchingPointNotifyPayload& Payload);
 
+	// 둔화
+	void RefreshSlow();
 
 
 public: //Property
@@ -330,5 +336,6 @@ public: //Property
 	// 타격 프레임(Notify)엔 몸이 이미 다른 데를 보고 있을 수 있어 이 값으로 때린다.
 	FVector GetAttackAimDir() const;
 
+	static bool CanAttackTeam(ETeam Attacker, ETeam Victim);
 
 };
