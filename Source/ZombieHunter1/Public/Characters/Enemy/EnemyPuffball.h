@@ -6,18 +6,64 @@
 #include "Characters/Enemy/Enemy.h"
 #include "EnemyPuffball.generated.h"
 
-/**
- * 
- */
+class ASlowZone;
+class UNiagaraSystem;
+
 UCLASS()
 class ZOMBIEHUNTER1_API AEnemyPuffball : public AEnemy
 {
 	GENERATED_BODY()
 	
 public:
-	AEnemyPuffball();
+	virtual void Tick(float DeltaTime) override;
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void StartAttack() override;
+	virtual void HandleAttackNotify(FName NotifyName) override;
+	virtual void OnDeath() override;
+	virtual void OnRevive() override;
+
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	USoundBase* ExplosionSound = nullptr;
+
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	UNiagaraSystem* ExplosionEffect = nullptr;
+
+	// 이 태그가 붙은 컴포넌트를 키움. 없으면 메시 전체
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	FName CapTag = TEXT("Cap");
+
+	// 터진 자리에 깔 장판. 기본값: BP_SlowZone_Ink
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	TSubclassOf<ASlowZone> ZoneClass;
+
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	float ExplosionRadius = 350.f;
+
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	float InflateTime = 1.5f;
+
+	// 부풀기 끝의 머리 크기 => 1.3이라면 130%
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	float InflateScale = 1.5f;
+
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	bool bDrawDebug = false;
+	
 
 private:
-	void Explode();
+	UPROPERTY()
+	USceneComponent* CapComponent = nullptr;
 
+	void Explode();
+	void TickInflate(float DeltaTime);
+	void SetInflateVisual(float Alpha);
+	void SpawnZone(const FVector& Center);
+
+	FVector CapBaseScale = FVector::OneVector;
+
+	float InflateElapsed = 0.f;
+	// 부풀고 있는지
+	bool bInflating = false;
 };
