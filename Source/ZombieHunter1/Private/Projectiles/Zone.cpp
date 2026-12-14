@@ -48,7 +48,7 @@ bool AZone::IsTarget(ACombatCharacter* Character) const
 	return Character
 		&& !Character->GetIsDead()
 		&& !Character->IsHidden()
-		&& ACombatCharacter::CanAttackTeam(OwnerCharacter->TeamType, Character->TeamType);
+		&& ACombatCharacter::CanAttackTeam(OwnerTeam, Character->TeamType);
 }
 
 //Timer 함수

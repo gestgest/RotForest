@@ -14,4 +14,10 @@ class ZOMBIEHUNTER1_API AEnemyPuffball : public AEnemy
 {
 	GENERATED_BODY()
 	
+public:
+	AEnemyPuffball();
+
+private:
+	void Explode();
+
 };
