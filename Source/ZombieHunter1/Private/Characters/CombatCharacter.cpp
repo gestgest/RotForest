@@ -102,6 +102,13 @@ void ACombatCharacter::RefreshSlow()
 	{
 		return;
 	}
+
+	// 둔화가 시작되는 순간에만 원래 속도를 기억
+	if (CurrentSlow >= 1.0f)
+	{
+		BaseWalkSpeed = Move->MaxWalkSpeed;
+	}
+
 	Move->MaxWalkSpeed = BaseWalkSpeed * NewSlow;
 	CurrentSlow = NewSlow;
 }

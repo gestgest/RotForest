@@ -64,9 +64,10 @@ void ASlowZone::OnZoneTick(const TArray<ACombatCharacter*>& Inside)
 	}
 
 	// 들어왔다면
-	for (const TWeakObjectPtr<ACombatCharacter>& New : Affected)
+	for (const TWeakObjectPtr<ACombatCharacter>& New : Now)
 	{
-		if (New.IsValid() && !Now.Contains(New))
+		// 전에 없다면 => 들어온거임
+		if (New.IsValid() && !Affected.Contains(New))
 		{
 			New->AddSlow(this, 1.0f - SlowRate);
 		}
