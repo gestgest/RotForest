@@ -112,56 +112,26 @@ void ABoss::SetHome(AInfiniteMapGenerator* InGenerator, const FIntPoint& InCente
 // [Tick]
 void ABoss::UpdatePattern(float DeltaTime)
 {
-    // 죽었거나 전투중이 아닌 경우
     if (IsDead || !bInCombat)
     {
-        if (Pattern != EBossPattern::Chase)
+        if (bInPattern)
         {
-            SetPattern(EBossPattern::Chase);
+            EndPattern();
         }
         return;
     }
 
     PatternTime += DeltaTime;
 
-    switch (Pattern)
+    if (bInPattern)
     {
-    case EBossPattern::Chase:
-        ChargeRemainTime -= DeltaTime;
-
-        // 돌진 쿨타임
-        if (ChargeRemainTime <= 0.0f)
-        {
-            ChargeRemainTime = ChargeCheckInterval;
-            TryStartCharge();
-        }
-        break;
-
-    // 대기
-    case EBossPattern::Windup:
-        if (PatternTime >= WindupTime)
-        {
-            // 충분히 쉬었다면 돌진
-            SetPattern(EBossPattern::Charge);
-        }
-        break;
-
-    case EBossPattern::Charge:
-        TickCharge();
-
-        // 시간이나 울타리 범주밖으로 넘어가려는 순간 돌진 끝.
-        if (PatternTime >= ChargeTime || !IsInsideReturn(GetActorLocation()))
-        {
-            SetPattern(EBossPattern::Recover);
-        }
-        break;
-    case EBossPattern::Recover:
-        if (PatternTime >= RecoverTime)
-        {
-            SetPattern(EBossPattern::Chase);
-        }
-        break;
+        TickPattern(DeltaTime);
     }
+    else
+    {
+        DecidePattern(DeltaTime);
+    }
+
 }
 
 void ABoss::UpdateEncounter()
@@ -202,61 +172,9 @@ void ABoss::UpdateEncounter()
     }
 }
 
-// 돌진중... => 닿았다면 피해를 입히는 함수
-void ABoss::TickCharge()
-{
-    AddMovementInput(ChargeDir, 1.0f);
-
-    // 한번 때린 경우
-    if (bChargeHit)
-    {
-        return;
-    }
-
-    TArray<FOverlapResult> Overlaps;
-    FCollisionQueryParams Params;
-    Params.AddIgnoredActor(this); //자기자신은 무시
-
-    GetWorld()->OverlapMultiByChannel(
-        Overlaps, // output
-        GetActorLocation(),
-        FQuat::Identity,
-        ECC_Pawn,
-        FCollisionShape::MakeSphere(ChargeHitRadius),
-        Params
-    );
-
-    for (const FOverlapResult& Overlap : Overlaps)
-    {
-        // 맞는 사람
-        ACombatCharacter* Victim = Cast<ACombatCharacter>(Overlap.GetActor());
-
-        // 그 캐릭터가 죽지 않은 경우, 아군이 아닌 경우 => 맞아버림
-        if (Victim && !Victim->GetIsDead() && Victim->TeamType != TeamType)
-        {
-            Victim->AddHP(-Damage * ChargeDamageMultiplier);
-
-            Victim->LaunchCharacter(ChargeDir * ChargePower + FVector(0, 0, ChargeDamagedHeight), true, true);
-            bChargeHit = true;
-
-            if (AttackSound)
-            {
-                continue;
-            }
-
-            // 사운드
-            UGameplayStatics::PlaySoundAtLocation(
-                this, //GetWorld 참조용. 플레이어 뿐만 아니라 월드에 있는 아무 오브젝트 사용 가능
-                AttackSound,
-                this->GetActorLocation()
-            );
-        }
-    }
-}
-
 void ABoss::UpdateReturn()
 {
-    if (IsDead || Pattern != EBossPattern::Chase)
+    if (IsDead || bInPattern)
     {
         return;
     }
@@ -307,69 +225,6 @@ void ABoss::StartReturnHome()
     
 }
 
-void ABoss::SetPattern(EBossPattern NewPattern)
-{
-    Pattern = NewPattern;
-    PatternTime = 0.0f; // 일단 패턴 시간 초기화
-
-    AAIController* AI = Cast<AAIController>(GetController());
-    UCharacterMovementComponent* Move = GetCharacterMovement();
-
-    switch (NewPattern) {
-    case EBossPattern::Chase:
-        Move->MaxWalkSpeed = TempWalkSpeed;
-        ChargeRemainTime = ChargeCheckInterval;
-        break;
-
-    case EBossPattern::Windup:
-        TempWalkSpeed = Move->MaxWalkSpeed;
-
-        // 멈춰
-        if (AI)
-        {
-            AI->StopMovement(); // 명령 취소 (관성은 있음)
-            AI->SetFocus(PatternTarget.Get());
-        }
-        Move->StopMovementImmediately(); // 즉시 속도 0
-
-        if (WindupMontage)
-        {
-            PlayAnimMontage(WindupMontage);
-        }
-        break;
-
-    case EBossPattern::Charge:
-        if (AI)
-        {
-            AI->ClearFocus(EAIFocusPriority::Gameplay);
-        }
-
-        ChargeDir = GetActorForwardVector();
-        if (ACombatCharacter* Target = PatternTarget.Get())
-        {
-            ChargeDir = Target->GetActorLocation() - GetActorLocation();
-        }
-        ChargeDir.Z = 0.0f;
-        ChargeDir = ChargeDir.GetSafeNormal(); // 정규화
-
-        SetActorRotation(ChargeDir.Rotation()); // 벡터 -> 쿼터니언
-        Move->MaxWalkSpeed = ChargeSpeed;
-        bChargeHit = false;
-        if (ChargeMontage)
-        {
-            PlayAnimMontage(ChargeMontage);
-        }
-        break;
-    case EBossPattern::Recover:
-        Move->MaxWalkSpeed = TempWalkSpeed;
-        Move->StopMovementImmediately(); //멈추기
-        break;
-    }
-
-}
-
-
-
 void ABoss::SpawnDropPickup()
 {
     UWorld* World = GetWorld();
@@ -410,50 +265,6 @@ void ABoss::SpawnDropPickup()
 
 
 
-// 돌진 주사위 시도
-void ABoss::TryStartCharge()
-{
-    if (bReturningHome)
-    {
-        return;
-    }
-
-    UAnimInstance* Anim = GetMesh()->GetAnimInstance();
-    if (Anim && Anim->IsAnyMontagePlaying())
-    {
-        return;
-    }
-
-    // 랜덤에 실패한 경우
-    if (FMath::FRand() > ChargeChance)
-    {
-        return;
-    }
-
-    UCombatRegistrySubsystem* Reg = GetWorld()->GetSubsystem<UCombatRegistrySubsystem>();
-    if (!Reg)
-    {
-        return;
-    }
-
-    ACombatCharacter* Target = Reg->FindNearestOfEnemy(GetActorLocation(), ETeam::Ally, ChargeTriggerMaxDistance);
-    // 주변에 없다면 또는 집 범위를 넘어선 경우
-    if (!Target || !IsInsideReturn(Target->GetActorLocation()))
-    {
-        return;
-    }
-
-    // 거리가 가깝다면
-    if (FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) < ChargeTriggerMinDistance)
-    {
-        return;
-    }
-    PatternTarget = Target;
-    SetPattern(EBossPattern::Windup);
-}
-
-
-
 bool ABoss::IsInsideReturn(const FVector& Location) const
 {
     return FVector::DistSquared2D(HomeLocation, Location) <= FMath::Square(ReturnRange);
@@ -463,7 +274,22 @@ bool ABoss::IsInsideReturn(const FVector& Location) const
 bool ABoss::CanTrack() const
 {
     // 집으로 돌아가는 경우가 아닌 경우
-    return Pattern == EBossPattern::Chase && !bReturningHome;
+    return !bInPattern && !bReturningHome;
+}
+
+
+void ABoss::StartPattern(ACombatCharacter* Target)
+{
+    bInPattern = true;
+    PatternTime = 0.f;
+    PatternTarget = Target;
+}
+
+void ABoss::EndPattern()
+{
+    bInPattern = false;
+    PatternTime = 0.f;
+    OnPatternEnd();
 }
 
 UMyCanvas* ABoss::GetPlayerCanvas() const
