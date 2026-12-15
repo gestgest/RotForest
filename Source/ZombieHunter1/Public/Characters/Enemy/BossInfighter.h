@@ -38,9 +38,6 @@ protected:
 	virtual void OnPatternEnd() override;
 
 	// [변수 : 패턴]
-	// 돌진 주사위 쿨타임
-	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Charge")
-	float ChargeCheckInterval = 1.2f; // 이런거 주사위 쿨타임도 1초가 아닌 아예 랜덤느낌으로 하고 싶다.
 
 	// 패턴 확률
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Charge")
@@ -58,10 +55,6 @@ protected:
 	float BigRecoverTime = 1.8f;
 
 	// [돌진]
-	// 돌진 탐지 최소 범위
-	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Charge")
-	float ChargeTriggerMinDistance = 300.0f; // 거리가 가깝다면
-
 	// 돌진 탐지 최대 범위
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Charge")
 	float ChargeTriggerMaxDistance = 2000.0f;
@@ -104,9 +97,6 @@ protected:
 	USoundBase* ChargeSound = nullptr;
 
 	// [땅때리기]
-	// 보스 중심 범위라 이 거리 밖이면 안 씀
-	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Slam")
-	float SlamTriggerDistance = 700.0f;
 
 	// 들어올려서 찍기까지 => SlamMontage의 내리찍는 프레임과 맞추기
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Slam")
@@ -149,7 +139,6 @@ private:
 	void NextAction();
 	void SetStep(EInfighterStep NewStep);
 	void FinishPattern();
-	int32 GetRepeatCount() const;
 
 	// [돌진]
 	void TickCharge();

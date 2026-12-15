@@ -1,6 +1,7 @@
 ﻿#include "Characters/Enemy/BossInfighter.h"
 #include "Characters/CombatRegistrySubsystem.h"
 
+#include "Animation/AnimInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/OverlapResult.h"
@@ -42,9 +43,6 @@ void ABossInfighter::DecidePattern(float DeltaTime)
 	{
 		return;
 	}
-
-	// 거리 비교
-	const float Dist = FVector::Dist2D(GetActorLocation(), Near->GetActorLocation());
 
 	if (FMath::FRand() > PatternChance)
 	{
@@ -153,7 +151,7 @@ void ABossInfighter::BeginPattern(ACombatCharacter* Target)
 {
 	StartPattern(Target);
 	RepeatIndex = 0;
-	RepeatIndex = 1;
+	RepeatCount = 1;
 	SaveWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
 
 	NextAction();
@@ -302,7 +300,7 @@ void ABossInfighter::OnSlamFinished()
 // HP가 적을수록 넓게 => 풀피 SlamRadius, 0에 가까우면 SlamMaxRadius
 float ABossInfighter::GetSlamRadius() const
 {
-	const float HPRatio = MaxHP > 0 ? static_cast<float>(HP / MaxHP) : 1.f;
+	const float HPRatio = MaxHP > 0 ? static_cast<float>(HP) / MaxHP : 1.f;
 	return FMath::Lerp(SlamMaxRadius, SlamRadius, HPRatio);
 }
 
