@@ -58,7 +58,7 @@ void ABossInfighter::TickPattern(float DeltaTime)
 {
 	switch (Step) {
 	case EInfighterStep::Windup:
-		if (PatternTime >= WindupTime)
+		if (PatternTime >= (RepeatIndex > 0 ? ChargeComboWindupTime : WindupTime))
 		{
 			SetStep(EInfighterStep::Charge);
 		}
@@ -151,7 +151,7 @@ void ABossInfighter::BeginPattern(ACombatCharacter* Target)
 {
 	StartPattern(Target);
 	RepeatIndex = 0;
-	RepeatCount = 1;
+	RepeatCount = bPhase2 ? FMath::RandRange(ComboCountMin, ComboCountMax) : 1;
 	SaveWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
 
 	NextAction();
@@ -203,7 +203,9 @@ void ABossInfighter::SetStep(EInfighterStep NewStep)
 
 		if (WindupMontage)
 		{
-			PlayAnimMontage(WindupMontage);
+			// 0.5값을 넣으면 더 빨리 끝남.
+			const float Windup = RepeatIndex > 0 ? ChargeComboWindupTime : WindupTime;
+			PlayAnimMontage(WindupMontage, WindupTime / Windup);
 		}
 
 
@@ -241,7 +243,7 @@ void ABossInfighter::SetStep(EInfighterStep NewStep)
 
 		if (SlamMontage)
 		{
-			PlayAnimMontage(SlamMontage);
+			PlayAnimMontage(SlamMontage, SlamWindupTime / GetSlamWindupTime()); 
 		}
 
 		break;
@@ -355,7 +357,8 @@ void ABossInfighter::PlayImpact(UNiagaraSystem* Effect, USoundBase* Sound, const
 
 float ABossInfighter::GetSlamWindupTime() const
 {
-	return SlamWindupTime;
+	const float HPRatio = MaxHP > 0 ? static_cast<double>(HP) / MaxHP : 1.f;
+	return FMath::Lerp(SlamMinWindupTime, SlamWindupTime, HPRatio); // 직선
 }
 
 FVector ABossInfighter::GetFeetLocation() const

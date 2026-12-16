@@ -133,6 +133,21 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Pattern")
 	float PatternInterval = 1.2f;
 
+	// [연속] 2페이즈 패턴 한 번의 동작 수 => 2~4
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Combo")
+	int32 ComboCountMin = 2;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Combo")
+	int32 ComboCountMax = 4;
+
+	// 2번째 동작부터 돌진 준비 시간
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Combo")
+	float ChargeComboWindupTime = 0.3f;
+
+	// HP가 0에 가까울 때 땅찍기 들어올리는 시간 => 풀피는 SlamWindupTime
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Slam")
+	float SlamMinWindupTime = 0.6f; //min
+
 
 private:
 	void BeginPattern(ACombatCharacter* Target);

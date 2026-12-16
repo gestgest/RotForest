@@ -109,6 +109,24 @@ void ABoss::SetHome(AInfiniteMapGenerator* InGenerator, const FIntPoint& InCente
     bHomeSet = (InGenerator != nullptr);
 }
 
+void ABoss::SetHP(int32 new_hp)
+{
+    Super::SetHP(new_hp);
+
+    // 이미 2페이지라면 또는 죽었다면
+    if (bPhase2 || IsDead)
+    {
+        return;
+    }
+
+    // 2페이지
+    if (new_hp <= MaxHP * Phase2HPRatio)
+    {
+        bPhase2 = true;
+        OnPhase2();
+    }
+}
+
 // [Tick]
 void ABoss::UpdatePattern(float DeltaTime)
 {
@@ -201,6 +219,14 @@ void ABoss::UpdateReturn()
     // 집 근처면 대기
     if (HomeDist <= HomeArriveRadius)
     {
+        bReturningHome = false;
+        if (AAIController* AI = Cast<AAIController>(GetController()))
+        {
+            AI->StopMovement();
+        }
+        bPhase2 = false; // 피 회복했으니 1페이지
+        ResetForSpawn();
+
         return;
     }
 

@@ -22,6 +22,9 @@ public:
 	// 기절 면역
 	virtual void Stun(float Duration) override {}
 
+	// phase 나누기 용
+	virtual void SetHP(int32 new_hp) override;
+
 	/** 소속 좀비마을을 알려준다 — 스폰 직후 생성기가 자기 자신과 중심 청크 좌표를 넣어준다.
 	 *  이걸 알아야 죽을 때 "어느 마을을 클리어했는지"를 기록할 수 있다. */
 	void SetHome(AInfiniteMapGenerator* InGenerator, const FIntPoint& InCenterChunk);
@@ -40,6 +43,8 @@ protected:
 
 	// 패턴이 끝날 때 (전투 이탈, 사망 포함)
 	virtual void OnPatternEnd() {}
+
+	virtual void OnPhase2() {}
 
 	void StartPattern(ACombatCharacter* Target);
 	void EndPattern();
@@ -67,6 +72,11 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Pattern|Return")
 	float ReturnRange = 5500.0f;
 
+	// 0.5라면 HP 50%부터 2페이즈
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Phase")
+	float Phase2HPRatio = 0.5f;
+
+	bool bPhase2 = false;
 	bool bInPattern = false;
 	float PatternTime = 0.f;
 	TWeakObjectPtr<ACombatCharacter> PatternTarget;
