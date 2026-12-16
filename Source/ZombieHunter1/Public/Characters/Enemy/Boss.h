@@ -76,6 +76,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Phase")
 	float Phase2HPRatio = 0.5f;
 
+	// 이 거리 안의 대상을 쫓음 => ReturnRange와 비슷하게
+	UPROPERTY(EditAnywhere, Category = "Pattern|Return")
+	float ChaseRange = 5000.0f;
+
 	bool bPhase2 = false;
 	bool bInPattern = false;
 	float PatternTime = 0.f;

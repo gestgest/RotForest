@@ -4,13 +4,15 @@
 #include "Characters/Enemy/Boss.h"
 
 class UNiagaraSystem;
+class ABossRock;
 
 // 패턴
 enum class EInfighterPattern : uint8
 {
 	None,
 	Charge,
-	Slam
+	Slam,
+	Rock
 };
 
 
@@ -19,9 +21,10 @@ enum class EInfighterPattern : uint8
 enum class EInfighterStep : uint8
 {
 	// Chase는 따로 bool 변수로 표시함
-	Windup, // 준비 동작
+	ChargeWindup, // 준비 동작
 	Charge, // 돌진
-	SlamWindup, // 돌진
+	SlamWindup, 
+	RockWindup, 
 	Recover // 돌진 이후 멈추기
 };
 
@@ -106,7 +109,7 @@ protected:
 	float SlamRadius = 500.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Slam")
-	float SlamDamageMultiplier = 2.5f;
+	float SlamDamageMultiplier = 3.5f;
 
 	// 범위 피해 공통 넉백 (땅때리기, 바위)
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Slam")
@@ -144,6 +147,40 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Combo")
 	float ChargeComboWindupTime = 0.3f;
 
+
+	// [바위] 가장 먼 대상이 이 거리 이상이면 던질 수 있음
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	float RockMinDistance = 500.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	float RockMaxDistance = 3000.0f;
+
+	// 던질 수 있을 때 연속 대신 바위를 고를 확률
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	float RockChance = 0.5f;
+
+	// 들어올려서 던지기까지 => RockMontage의 던지는 프레임과 맞추기
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	float RockWindupTime = 1.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	float RockFlightTime = 0.9f;
+
+	// 보스 위치에서 이만큼 위에서 출발
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	float RockSpawnHeight = 250.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	float RockDamageMultiplier = 2.0f;
+
+	// 기본값: BP_BossRock
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	TSubclassOf<ABossRock> RockClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Rock")
+	UAnimMontage* RockMontage = nullptr;
+
+
 	// HP가 0에 가까울 때 땅찍기 들어올리는 시간 => 풀피는 SlamWindupTime
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Slam")
 	float SlamMinWindupTime = 0.6f; //min
@@ -151,9 +188,11 @@ protected:
 
 private:
 	void BeginPattern(ACombatCharacter* Target);
+	void BeginRock(ACombatCharacter* Target);
 	void NextAction();
 	void SetStep(EInfighterStep NewStep);
 	void FinishPattern();
+	void ThrowRock();
 
 	// [돌진]
 	void TickCharge();
@@ -169,12 +208,16 @@ private:
 	void PlayImpact(UNiagaraSystem* Effect, USoundBase* Sound, const FVector& Location, float Scale);
 	FVector GetFeetLocation() const;
 
+	// 가장 먼 적
+	ACombatCharacter* FindFarthestTarget(float MaxDistance) const;
+
 	EInfighterPattern CurrentPattern = EInfighterPattern::None;
-	EInfighterStep Step = EInfighterStep::Windup; // 패턴상태
+	EInfighterStep Step = EInfighterStep::ChargeWindup; // 패턴상태
 	int RepeatIndex = 0; // 연속 땅치기, 연속 돌진
 	int32 RepeatCount = 1; // 이번 패턴의 동작 수 => 1페이즈 1, 2페이즈 2~4
 
 	FVector ChargeDir = FVector::ZeroVector;
+	FVector RockTarget = FVector::ZeroVector; // 착지 지점
 	bool bChargeHit = false;
 	float SaveWalkSpeed = 0.f;
 	float CurrentRecoverTime = 0.f;

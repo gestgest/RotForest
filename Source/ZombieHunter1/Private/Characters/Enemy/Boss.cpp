@@ -53,7 +53,9 @@ void ABoss::EndPlay(const EEndPlayReason::Type EndPlayReason)
 // 추격
 ACombatCharacter* ABoss::FindTrackTarget()
 {
-    ACombatCharacter* Near = Super::FindTrackTarget();
+    UCombatRegistrySubsystem* Reg = GetWorld()->GetSubsystem<UCombatRegistrySubsystem>();
+    ACombatCharacter* Near = Reg ? Reg->FindNearestOfEnemy(GetActorLocation(), ETeam::Ally, ChaseRange) : nullptr;
+
     if (Near && IsInsideReturn(Near->GetActorLocation()))
     {
         return Near;
@@ -211,6 +213,7 @@ void ABoss::UpdateReturn()
             {
                 AI->StopMovement();
             }
+            bPhase2 = false;
             ResetForSpawn();
         }
         return;
@@ -219,13 +222,13 @@ void ABoss::UpdateReturn()
     // 집 근처면 대기
     if (HomeDist <= HomeArriveRadius)
     {
-        bReturningHome = false;
-        if (AAIController* AI = Cast<AAIController>(GetController()))
-        {
-            AI->StopMovement();
-        }
-        bPhase2 = false; // 피 회복했으니 1페이지
-        ResetForSpawn();
+        //bReturningHome = false;
+        //if (AAIController* AI = Cast<AAIController>(GetController()))
+        //{
+        //    AI->StopMovement();
+        //}
+        //bPhase2 = false; // 피 회복했으니 1페이지
+        //ResetForSpawn();
 
         return;
     }
