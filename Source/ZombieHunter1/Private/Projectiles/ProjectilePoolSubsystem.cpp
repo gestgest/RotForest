@@ -56,16 +56,12 @@ AProjectile* UProjectilePoolSubsystem::Acquire(TSubclassOf<AProjectile> Projecti
 #endif
 	}
 
-	if (Projectile)
-	{
-		Projectile->ActivateFromPool(); // 충돌/이동/수명타이머 재가동
-	}
 	return Projectile;
 }
 
 AProjectile* UProjectilePoolSubsystem::Fire(TSubclassOf<AProjectile> ProjectileClass, APawn* Shooter, const FVector& Dir,
 	float Speed, float MuzzleOffset, float MuzzleHeight,
-	int32 Damage, float MaxRange, bool bDebug)
+	int32 Damage, float MaxRange, bool bDebug, float ExplosionRadius)
 {
 	if (!ProjectileClass || !Shooter)
 	{
@@ -75,16 +71,10 @@ AProjectile* UProjectilePoolSubsystem::Fire(TSubclassOf<AProjectile> ProjectileC
 	const FVector Location = Shooter->GetActorLocation() + Dir * MuzzleOffset + FVector(0.f, 0.f, MuzzleHeight);
 	AProjectile* Projectile = Acquire(ProjectileClass, Location, Dir.Rotation(), Shooter, Shooter);
 
-	if (!Projectile)
+	if (Projectile)
 	{
-		return nullptr;
+		Projectile->ActivateFromPool(Damage, Speed, MaxRange, ExplosionRadius, bDebug);
 	}
-
-	//Setting
-	Projectile->Damage = Damage;
-	Projectile->bDrawDebug = bDebug;
-	Projectile->MaxRange = MaxRange;
-	Projectile->SetInitialSpeed(Speed);
 	return Projectile;
 }
 

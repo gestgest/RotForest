@@ -109,10 +109,12 @@ protected:
 	// 공격 사운드를 소유자 위치에서 재생 
 	void PlayAttackSound();
 
-	AProjectile* SpawnProjectileForward(TSubclassOf<AProjectile> ProjectileClass, float Speed, float MuzzleOffset, float MuzzleHeight);
+	AProjectile* SpawnProjectileForward(TSubclassOf<AProjectile> ProjectileClass, float Speed, float MuzzleOffset, float MuzzleHeight,
+		float DamageRatio = 1.0f, float ExplosionRadius = -1.0f);
 
 	//원거리 투사체 생성
-	AProjectile* SpawnProjectile(TSubclassOf<AProjectile> ProjectileClass, const FVector& Dir, float Speed, float MuzzleOffset, float MuzzleHeight);
+	AProjectile* SpawnProjectile(TSubclassOf<AProjectile> ProjectileClass, const FVector& Dir, float Speed, float MuzzleOffset, float MuzzleHeight,
+		float DamageRatio = 1.0f, float ExplosionRadius = -1.0f);
 
 	
 	void StartSkillCooldown();

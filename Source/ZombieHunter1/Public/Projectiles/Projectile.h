@@ -48,8 +48,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Projectile")
 	float MaxRange = 1000.0f;
 
-	/** 풀에서 꺼내질 때(첫 스폰 포함) 풀 서브시스템이 호출 — 충돌/이동/수명 타이머를 켠다. */
-	void ActivateFromPool();
+	// 풀에서 꺼내질 때(첫 스폰 포함) 풀 서브시스템이 호출 — 충돌/이동/수명 타이머를 켠다. 
+	void ActivateFromPool(int32 InDamage, float InSpeed, float InMaxRange, float InExplosionRadius, bool bInDrawDebug);
 
 	// 적중·수명만료 시 자신을 비활성화하고 풀로 반환한다. 풀이 없으면 Destroy로 폴백. 
 	void ReturnToPool();

@@ -33,10 +33,10 @@ class ZOMBIEHUNTER1_API UProjectilePoolSubsystem : public UWorldSubsystem
 
 public:
 
-	// 주인 앞(MuzzleOffset, MuzzleHeight)에서 Dir로 발사. 실패 시 nullptr
+	// ExplosionRadius 음수면 BP 기본값
 	AProjectile* Fire(TSubclassOf<AProjectile> ProjectileClass, APawn* Shooter, const FVector& Dir,
 		float Speed, float MuzzleOffset, float MuzzleHeight,
-		int32 Damage, float MaxRange, bool bDebug);
+		int32 Damage, float MaxRange, bool bDebug, float ExplosionRadius = -1.0f);
 
 	/** 발사체를 풀로 되돌린다. 호출 전에 이미 비활성화(DeactivateForPool)된 상태여야 한다.
 	 *  AProjectile::ReturnToPool이 호출하므로 외부에서 직접 부를 일은 없다. */

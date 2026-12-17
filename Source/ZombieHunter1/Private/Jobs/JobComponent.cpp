@@ -121,18 +121,21 @@ void UJobComponent::PlayAttackSound()
 }
 
 
-AProjectile* UJobComponent::SpawnProjectileForward(TSubclassOf<AProjectile> ProjectileClass, float Speed, float MuzzleOffset, float MuzzleHeight)
+AProjectile* UJobComponent::SpawnProjectileForward(TSubclassOf<AProjectile> ProjectileClass, float Speed, float MuzzleOffset, float MuzzleHeight,
+	float DamageRatio, float ExplosionRadius)
 {
 	if (!OwnerCharacter)
 	{
 		return nullptr;
 	}
 
-	return SpawnProjectile(ProjectileClass, OwnerCharacter->GetAttackAimDir(), Speed, MuzzleOffset, MuzzleHeight);
+	return SpawnProjectile(ProjectileClass, OwnerCharacter->GetAttackAimDir(), Speed, MuzzleOffset, MuzzleHeight, DamageRatio, ExplosionRadius);
 }
 
 
-AProjectile* UJobComponent::SpawnProjectile(TSubclassOf<AProjectile> ProjectileClass, const FVector& Dir, float Speed, float MuzzleOffset, float MuzzleHeight)
+AProjectile* UJobComponent::SpawnProjectile(TSubclassOf<AProjectile> ProjectileClass, const FVector& Dir,
+	float Speed, float MuzzleOffset, float MuzzleHeight,
+	float DamageRatio, float ExplosionRadius)
 {
 	//자기 자신이 없거나 투사체 클래스가 없다면
 	if (!OwnerCharacter || !ProjectileClass)
@@ -146,16 +149,14 @@ AProjectile* UJobComponent::SpawnProjectile(TSubclassOf<AProjectile> ProjectileC
 		return nullptr;
 	}
 
-	const FVector SpawnLocation =
-		OwnerCharacter->GetActorLocation() + Dir * MuzzleOffset + FVector(0, 0, MuzzleHeight);
-	const FRotator SpawnRotation = Dir.Rotation();
+	const int32 Damage = FMath::RoundToInt(GetDamage() * DamageRatio);
 
 	// 풀에서 획득(재사용 또는 최초 1회만 스폰) — Destroy 대신 풀로 반환되는 수명 구조.
 	AProjectile* Projectile = nullptr;
 	if (UProjectilePoolSubsystem* Pool = World->GetSubsystem<UProjectilePoolSubsystem>())
 	{
 		Projectile = Pool->Fire(ProjectileClass, OwnerCharacter, Dir, Speed, MuzzleOffset, MuzzleHeight,
-			GetDamage(), EngageRange + ProjectileRangeMargin, bDebugAttack);
+			Damage, EngageRange + ProjectileRangeMargin, bDebugAttack, ExplosionRadius);
 	}
 	return Projectile;
 }

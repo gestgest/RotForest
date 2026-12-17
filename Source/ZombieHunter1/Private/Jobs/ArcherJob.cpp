@@ -96,10 +96,9 @@ void UArcherJob::FireQuickShot()
         OwnerCharacter->SetActorRotation(FRotator(0.0f, Dir.Rotation().Yaw, 0.0f));
     }
 
-    if (AProjectile* Arrow = SpawnProjectile(ProjectileClass, Dir, ProjectileSpeed, MuzzleOffset, MuzzleHeight))
+    if (SpawnProjectile(ProjectileClass, Dir, ProjectileSpeed, MuzzleOffset, MuzzleHeight, SkillData->DamageRatio))
     {
-        Arrow->Damage = FMath::Max(1, FMath::RoundToInt(GetDamage() * SkillData->DamageRatio));
-        PlayAttackSound(); // 근데 이거 스킬 사운드 넣어야하는 거 아닌가? => 근데 어차피 지금 이 구조자체는 마음에 듬
+        PlayAttackSound();
     }
 }
 

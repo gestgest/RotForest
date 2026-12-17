@@ -181,24 +181,31 @@ void AProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComp, AActor* O
 	ReturnToPool();
 }
 
-void AProjectile::ActivateFromPool()
+void AProjectile::ActivateFromPool(int32 InDamage, float InSpeed, float InMaxRange, float InExplosionRadius, bool bInDrawDebug)
 {
-	bInFlight = true;
 
-	// 이전 사용자의 설정이 남지 않게 튜닝 값을 클래스(BP) 기본값으로 리셋.
-	// 궁수/마법사가 같은 발사체 클래스를 공유해도 폭발 반경 등이 새어 들어가지 않는다.
-	// (직업이 매 발사마다 Damage/속도/디버그를, 마법사가 ExplosionRadius를 다시 설정한다)
+	// 값이 다 들어가기 전에는 맞지 않게 충돌부터 끈다
+	SetActorEnableCollision(false);
+
 	if (const AProjectile* CDO = GetClass()->GetDefaultObject<AProjectile>())
 	{
-		Damage = CDO->Damage;
 		KnockbackForce = CDO->KnockbackForce;
 		ExplosionRadius = CDO->ExplosionRadius;
 		HitSound = CDO->HitSound;
-		bDrawDebug = CDO->bDrawDebug;
 	}
 
+	Damage = InDamage;
+	MaxRange = InMaxRange;
+	bDrawDebug = bInDrawDebug;
+
+	// 음수면 BP 기본값
+	if (InExplosionRadius >= 0.0f)
+	{
+		ExplosionRadius = InExplosionRadius;
+	}
+
+
 	SetActorHiddenInGame(false);
-	SetActorEnableCollision(true);
 	SetActorTickEnabled(true);
 
 	// 재사용 시 이동 컴포넌트를 다시 가동. (정지 시 UpdatedComponent가 풀릴 수 있어 재바인딩)
@@ -221,7 +228,10 @@ void AProjectile::ActivateFromPool()
 	SpawnLocation = GetActorLocation();
 	SpawnForward = GetActorForwardVector();
 
-	RestartLifeTimer();
+	SetInitialSpeed(InSpeed); // 수명 타이머도 여기서 다시 건다
+
+	bInFlight = true;
+	SetActorEnableCollision(true);
 }
 
 void AProjectile::DeactivateForPool()
