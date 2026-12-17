@@ -34,6 +34,10 @@ int32 AChurchHealZone::GetCostFor(AMyPlayer* Player) const
 	}
 	return Total;
 }
+FText AChurchHealZone::GetCostText(AMyPlayer* Player) const
+{
+	return Player ? Super::GetCostText(Player) : FText::GetEmpty();
+}
 
 bool AChurchHealZone::CanInteract(AMyPlayer* Player, FText& OutFailMsg) const
 {

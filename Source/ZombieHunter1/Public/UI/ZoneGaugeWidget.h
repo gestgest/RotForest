@@ -8,6 +8,7 @@
 
 class UProgressBar;
 class UTextBlock;
+class UImage;
 
 UCLASS()
 class ZOMBIEHUNTER1_API UZoneGaugeWidget : public UUserWidget
@@ -24,6 +25,8 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UTextBlock* CostText;
 
+	UPROPERTY(meta = (BindWidgetOptional))
+	UImage* Image_Coin;
 public:
 	void SetPercent(float Percent);
 	void SetBarVisible(bool bVisible);

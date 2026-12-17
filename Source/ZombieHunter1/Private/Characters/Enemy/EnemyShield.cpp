@@ -245,11 +245,11 @@ void AEnemyShield::TickCharge()
 	for (const FOverlapResult& Overlap : Overlaps)
 	{
 		ACombatCharacter* Victim = Cast<ACombatCharacter>(Overlap.GetActor());
-		if (!Victim || Victim->GetIsDead() || Victim->TeamType == TeamType)
+		if (!Victim || Victim->GetIsDead() || !ACombatCharacter::CanAttackTeam(TeamType, Victim->TeamType))
 		{
 			continue;
 		}
-		Victim->AddHP(FMath::RoundToInt(Damage * ChargeDamageMultiplier));
+		Victim->AddHP(FMath::RoundToInt(-Damage * ChargeDamageMultiplier));
 
 		Victim->Stun(StunDuration);
 		Victim->LaunchCharacter(ChargeDir * ChargeKnockback + FVector(0, 0, 150), true, true);

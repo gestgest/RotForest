@@ -9,6 +9,11 @@ int32 AWeaponUpgradeZone::GetCostFor(AMyPlayer* Player) const
 	return Cost + CostGrowth * Level;
 }
 
+FText AWeaponUpgradeZone::GetCostText(AMyPlayer* Player) const
+{
+	return Player ? Super::GetCostText(Player) : FText::GetEmpty();
+}
+
 void AWeaponUpgradeZone::HandleInteract(AMyPlayer* Player)
 {
 	Player->UpgradeWeapon();

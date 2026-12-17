@@ -4,6 +4,7 @@
 #include "UI/ZoneGaugeWidget.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "Components/Image.h"
 
 void UZoneGaugeWidget::SetPercent(float Percent)
 {
@@ -28,10 +29,18 @@ void UZoneGaugeWidget::SetTitle(const FText& Title)
 	}
 
 }
+
 void UZoneGaugeWidget::SetCostText(const FText& Text)
 {
+	const ESlateVisibility Vis = Text.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible;
+
 	if (CostText)
 	{
 		CostText->SetText(Text);
+		CostText->SetVisibility(Vis);
+	}
+	if (Image_Coin)
+	{
+		Image_Coin->SetVisibility(Vis);
 	}
 }

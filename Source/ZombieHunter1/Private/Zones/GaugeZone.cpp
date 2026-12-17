@@ -167,6 +167,7 @@ void AGaugeZone::UpdateGaugeWidget()
 	}
 }
 
+
 void AGaugeZone::NotifyFail(AMyPlayer* Player, const FText& Msg)
 {
 	if (!Msg.IsEmpty())
@@ -228,6 +229,16 @@ void AGaugeZone::DisableZone()
 
 	GaugeWidgetComp->SetVisibility(false);
 }
+
+FText AGaugeZone::GetCostText(AMyPlayer* Player) const
+{
+	if (bConsumed)
+	{
+		return FText::GetEmpty();
+	}
+	return FText::Format(FText::FromString(TEXT("{0}")), GetCostFor(Player));
+}
+
 bool AGaugeZone::IsInteractable() const
 {
 	if (bDisabled)

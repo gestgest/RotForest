@@ -93,9 +93,9 @@ protected:
 	virtual FText GetZoneTitle() const { return ZoneTitle; }
 
 	// 위젯 오른쪽 글자. 기본은 비용 숫자
-	virtual FText GetCostText(AMyPlayer* Player) const { return FText::AsNumber(GetCostFor(Player)); }
+	virtual FText GetCostText(AMyPlayer* Player) const;
 
-	// 소진된 발판을 눌렀을 때
+// 소진된 발판을 눌렀을 때
 	virtual FText GetConsumedMsg() const { return FText::FromString(TEXT("더 이상 이용할 수 없습니다.")); }
 
 

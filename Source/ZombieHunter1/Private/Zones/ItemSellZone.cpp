@@ -36,8 +36,12 @@ void AItemSellZone::HandleInteract(AMyPlayer* Player)
 
 FText AItemSellZone::GetCostText(AMyPlayer* Player) const
 {
-	const UInventoryComponent* Bag = Player ? Player->GetBag() : nullptr;
-
+	// default는 0이 아닌 그냥 비어있는 느낌
+	if (!Player)
+	{
+		return FText::GetEmpty();
+	}
+	const UInventoryComponent* Bag = Player->GetBag();
 	if (!Bag || Bag->GetItems().Num() == 0 || !Bag->GetItems().Last())
 	{
 		return FText::FromString(TEXT("-"));

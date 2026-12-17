@@ -19,6 +19,10 @@ protected:
 	int32 CostGrowth = 5;
 
 	virtual int32 GetCostFor(AMyPlayer* Player) const override;
+	
+	// 대화 중일 때만 가격 표시
+	virtual FText GetCostText(AMyPlayer* Player) const override;
+
 	virtual bool CanInteract(AMyPlayer* Player, FText& OutFailMsg) const override;
 	virtual void HandleInteract(AMyPlayer* Player) override;
 	virtual FText GetZoneTitle() const override;
