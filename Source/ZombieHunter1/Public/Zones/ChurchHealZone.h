@@ -28,6 +28,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Church")
 	float HealEffectDuration = 1.0f;
 
+	// 4라면 25%마다 Cost 1번
+	UPROPERTY(EditAnywhere, meta = (ClampMin = "1"), Category = "Church")
+	int32 HealPriceSteps = 4;
 
 private:
 	void GetHealTargets(AMyPlayer* Player, TArray<ACombatCharacter*>& OutTargets) const;

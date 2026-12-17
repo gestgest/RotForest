@@ -33,6 +33,30 @@ void AEnemyPuffball::Tick(float DeltaTime)
 	TickInflate(DeltaTime);
 }
 
+void AEnemyPuffball::OnDeath()
+{
+	// 터지기 전에 잡으면 불발
+	if (bInflating)
+	{
+		bInflating = false;
+		SetInflateVisual(0.f);
+	}
+
+	Super::OnDeath();
+}
+
+void AEnemyPuffball::OnRevive()
+{
+	Super::OnRevive();
+
+	bInflating = false;
+	InflateElapsed = 0.0f;
+
+	SetInflateVisual(0.0f);
+	GetMesh()->SetVisibility(true, true);
+}
+
+
 
 // 부모 추격이 AttackRange 안에 도착하면 부름 => 공격 대신 부풀기
 void AEnemyPuffball::StartAttack()
@@ -117,15 +141,26 @@ void AEnemyPuffball::Explode()
 	// 자폭
 	if (!IsDead)
 	{
+		bSkipKillReward = true;
 		SetHP(0);
 	}
 }
 
 void AEnemyPuffball::TickInflate(float DeltaTime)
 {
-	InflateElapsed += DeltaTime;
-	const float Alpha = FMath::Clamp(InflateElapsed / InflateTime, 0.f, 1.f);
+	const ACombatCharacter* Target = FindTrackTarget();
+	const bool bTargetNear = Target && FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) <= DeflateDistance;
 
+	
+	InflateElapsed += bTargetNear ? DeltaTime : -DeltaTime * DeflateRate;
+
+	if (InflateElapsed <= 0.f)
+	{
+		StopInflate();
+		return;
+	}
+
+	const float Alpha = FMath::Clamp(InflateElapsed / InflateTime, 0.f, 1.f);
 	SetInflateVisual(Alpha);
 
 	if (Alpha >= 1.f)
@@ -170,24 +205,12 @@ void AEnemyPuffball::SetInflateVisual(float Alpha)
 	}
 }
 
-void AEnemyPuffball::OnDeath()
+// 다 줄어들면 다시 추격
+void AEnemyPuffball::StopInflate()
 {
-	if (bInflating)
-	{
-		Explode();
-	}
 	bInflating = false;
-
-	Super::OnDeath();
-}
-
-void AEnemyPuffball::OnRevive()
-{
-	Super::OnRevive();
-
-	bInflating = false;
-	InflateElapsed = 0.0f;
-
-	SetInflateVisual(0.0f);
-	GetMesh()->SetVisibility(true, true);
+	InflateElapsed = 0.f;
+	SetInflateVisual(0.f);
+	StopAnimMontage(DefaultAttackMontage);
+	CanAttack = true;
 }

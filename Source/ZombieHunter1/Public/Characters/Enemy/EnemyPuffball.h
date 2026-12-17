@@ -48,6 +48,15 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Puffball")
 	float InflateScale = 1.5f;
 
+	// 부푸는 중 타겟이 이 거리(cm) 밖이면 다시 줄어든다
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	float DeflateDistance = 450.f;
+
+	// 줄어드는 속도 => 1이라면 부푸는 속도와 같음
+	UPROPERTY(EditAnywhere, Category = "Puffball")
+	float DeflateRate = 1.f;
+
+
 	UPROPERTY(EditAnywhere, Category = "Puffball")
 	bool bDrawDebug = false;
 	
@@ -60,6 +69,7 @@ private:
 	void TickInflate(float DeltaTime);
 	void SetInflateVisual(float Alpha);
 	void SpawnZone(const FVector& Center);
+	void StopInflate();
 
 	FVector CapBaseScale = FVector::OneVector;
 

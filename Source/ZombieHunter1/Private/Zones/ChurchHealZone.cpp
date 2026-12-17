@@ -16,13 +16,23 @@ AChurchHealZone::AChurchHealZone()
 	Cooldown = 60.f;
 }
 
-
-
+// 25% 기준으로 측정
 int32 AChurchHealZone::GetCostFor(AMyPlayer* Player) const
 {
 	TArray<ACombatCharacter*> Targets;
 	GetHealTargets(Player, Targets);
-	return Cost * Targets.Num();
+
+	int32 Total = 0;
+	for (ACombatCharacter* Target : Targets)
+	{
+		const int32 MaxHP = FMath::Max(1, Target->GetMaxHP());
+		const int32 Missing = MaxHP - Target->GetHP();
+
+		// 올림 나눗셈 => 26%면 2구간
+		const int32 Steps = (Missing * HealPriceSteps + MaxHP - 1) / MaxHP;
+		Total += Cost * Steps;
+	}
+	return Total;
 }
 
 bool AChurchHealZone::CanInteract(AMyPlayer* Player, FText& OutFailMsg) const

@@ -146,6 +146,9 @@ protected:
 
 	FTimerHandle FadeTimer;
 	float FadeElapsed = 0.0f;
+
+	// true면 이번 죽음에 경험치를 안 준다 (자폭 등)
+	bool bSkipKillReward = false;
 	bool CanAttack;
 
 private:
@@ -169,6 +172,7 @@ private:
 	/** 시간 정지(플레이어 사망 연출) 중인지. CustomTimeDilation=0이어도 틱은 dt=0으로 계속 돌기 때문에
 	 *  TrackingPlayer 같은 로직은 이 플래그로 직접 막아야 한다. */
 	bool bFrozen = false;
+
 
 	int32 BaseMaxHP = 0;
 	int32 BaseDamage = 0;
