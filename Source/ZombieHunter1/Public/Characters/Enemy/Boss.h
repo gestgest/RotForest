@@ -27,7 +27,7 @@ public:
 
 	/** 소속 좀비마을을 알려준다 — 스폰 직후 생성기가 자기 자신과 중심 청크 좌표를 넣어준다.
 	 *  이걸 알아야 죽을 때 "어느 마을을 클리어했는지"를 기록할 수 있다. */
-	void SetHome(AInfiniteMapGenerator* InGenerator, const FIntPoint& InCenterChunk);
+	void SetHome(AInfiniteMapGenerator* InGenerator, const FIntPoint& InCenterChunk, float InArenaRadius);
 
 protected:
 	virtual void BeginPlay() override;
@@ -63,6 +63,13 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Stat")
 	FText BossName = FText::FromString(TEXT("Boss"));
 
+	
+	
+	
+	// 주사위 간격
+	UPROPERTY(EditAnywhere, Category = "Pattern")
+	float PatternInterval = 1.2f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Stat")
 	float CombatRadius = 1500.0f; //15m
 
@@ -70,15 +77,12 @@ protected:
 	float LeaveCombatRadius = 3000.0f;
 	
 	UPROPERTY(EditAnywhere, Category = "Pattern|Return")
-	float ReturnRange = 5500.0f;
+	float ReturnRange = 2000.f;
 
 	// 0.5라면 HP 50%부터 2페이즈
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Phase")
 	float Phase2HPRatio = 0.5f;
 
-	// 이 거리 안의 대상을 쫓음 => ReturnRange와 비슷하게
-	UPROPERTY(EditAnywhere, Category = "Pattern|Return")
-	float ChaseRange = 5000.0f;
 
 	bool bPhase2 = false;
 	bool bInPattern = false;

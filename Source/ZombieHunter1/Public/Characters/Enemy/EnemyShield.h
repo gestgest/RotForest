@@ -39,7 +39,7 @@ protected:
 
 	// 0.7이라면 피해 -70%
 	UPROPERTY(EditAnywhere, Category = "Shield")
-	float BlockReduction = 0.7f;
+	float BlockReduction = 0.5f;
 
 	UPROPERTY(EditAnywhere, Category = "Shield")
 	UAnimMontage* BlockMontage = nullptr;

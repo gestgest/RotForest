@@ -34,6 +34,9 @@ UCLASS()
 class ZOMBIEHUNTER1_API ABossInfighter : public ABoss
 {
 	GENERATED_BODY()
+	
+public:
+	ABossInfighter();
 
 protected:
 	virtual void DecidePattern(float DeltaTime) override;
@@ -131,10 +134,6 @@ protected:
 	// HP가 0에 가까울 때 범위 => 풀피는 SlamRadius
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Slam")
 	float SlamMaxRadius = 750.0f;
-
-	// 주사위 간격
-	UPROPERTY(EditAnywhere, Category = "Pattern")
-	float PatternInterval = 1.2f;
 
 	// [연속] 2페이즈 패턴 한 번의 동작 수 => 2~4
 	UPROPERTY(EditDefaultsOnly, Category = "Pattern|Combo")

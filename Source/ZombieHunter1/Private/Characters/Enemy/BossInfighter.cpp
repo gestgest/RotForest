@@ -10,7 +10,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 
+ABossInfighter::ABossInfighter()
+{
+	PatternInterval = 1.2f;
+}
 
+// tick Pattern에서 호출. 
 void ABossInfighter::DecidePattern(float DeltaTime)
 {
 	// 패턴이 없을 때 PatternTime = 마지막 주사위 이후 시간

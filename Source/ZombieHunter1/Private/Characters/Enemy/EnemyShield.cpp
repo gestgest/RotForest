@@ -99,14 +99,16 @@ void AEnemyShield::TakeHit(int32 Amount, ACombatCharacter* Attacker)
 		return;
 	}
 	bEngaged = true;
+	
+	bool bCanBlock = (State == EShieldState::Normal) && GetCurrentMontage() != DefaultAttackMontage;
 
 	// 방패로 막은 경우
-	if (IsFrontHit(Attacker))
+	if (bCanBlock && IsFrontHit(Attacker))
 	{
 		Amount = FMath::Max(1, FMath::RoundToInt(Amount * (1.f - BlockReduction)));
 
 		// 방패 애니메이션 (플레이중인 몽타주가 없는 경우)
-		if ((State == EShieldState::Normal || State == EShieldState::Recover )&& !GetCurrentMontage())
+		if (!GetCurrentMontage())
 		{
 			if (PlayAnimMontage(BlockMontage) > 0.0f)
 			{
@@ -114,9 +116,9 @@ void AEnemyShield::TakeHit(int32 Amount, ACombatCharacter* Attacker)
 				GetController()->StopMovement();
 			}
 		}
+		// 팅 소리
 		if (BlockSound)
 		{
-			// 팅
 			UGameplayStatics::PlaySoundAtLocation(this, BlockSound, GetActorLocation());
 		}
 	}

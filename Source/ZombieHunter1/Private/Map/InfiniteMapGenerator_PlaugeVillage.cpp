@@ -69,7 +69,7 @@ void AInfiniteMapGenerator::SetupPlagueVillage(bool bIsPOIChunk, FPOIInfo& POI, 
 #endif
 
 	// 죽을 때 "어느 마을을 클리어했는지" 스스로 기록할 수 있게 소속을 알려준다
-	Boss->SetHome(this, POI.CenterChunk);
+	Boss->SetHome(this, POI.CenterChunk, GetVillageHalfExtent() * UE_SQRT_2);
 
 	//플레이어 추적 기능.
 	Boss->OnAIController();

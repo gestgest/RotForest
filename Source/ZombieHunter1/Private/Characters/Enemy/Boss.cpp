@@ -51,18 +51,18 @@ void ABoss::EndPlay(const EEndPlayReason::Type EndPlayReason)
 }
 
 // 추격
+// 추격
 ACombatCharacter* ABoss::FindTrackTarget()
 {
     UCombatRegistrySubsystem* Reg = GetWorld()->GetSubsystem<UCombatRegistrySubsystem>();
-    ACombatCharacter* Near = Reg ? Reg->FindNearestOfEnemy(GetActorLocation(), ETeam::Ally, ChaseRange) : nullptr;
 
-    if (Near && IsInsideReturn(Near->GetActorLocation()))
+    // 보스존 안의 가장 가까운 대상
+    if (ACombatCharacter* Near = Reg ? Reg->FindNearestOfEnemy(HomeLocation, ETeam::Ally, ReturnRange) : nullptr)
     {
         return Near;
     }
 
     ACombatCharacter* Charged = PatternTarget.Get();
-
     if (Charged && !Charged->GetIsDead() && IsInsideReturn(Charged->GetActorLocation()))
     {
         return Charged;
@@ -104,11 +104,16 @@ void ABoss::OnDeath()
 
 
 // [init]
-void ABoss::SetHome(AInfiniteMapGenerator* InGenerator, const FIntPoint& InCenterChunk)
+void ABoss::SetHome(AInfiniteMapGenerator* InGenerator, const FIntPoint& InCenterChunk, float InArenaRadius)
 {
     HomeGenerator = InGenerator;
     HomeChunk = InCenterChunk;
     bHomeSet = (InGenerator != nullptr);
+
+    if (InArenaRadius > 0.0f)
+    {
+        ReturnRange = InArenaRadius;
+    }
 }
 
 void ABoss::SetHP(int32 new_hp)
