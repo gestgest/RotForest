@@ -38,6 +38,11 @@ public:
 		float Speed, float MuzzleOffset, float MuzzleHeight,
 		int32 Damage, float MaxRange, bool bDebug, float ExplosionRadius = -1.0f);
 
+	// 정한 위치에서 발사 => 화살비처럼 하늘에서 떨어뜨릴 때
+	AProjectile* FireAt(TSubclassOf<AProjectile> ProjectileClass, APawn* Shooter, const FVector& Location, const FVector& Dir,
+		float Speed, int32 Damage, float MaxRange, bool bDebug, float ExplosionRadius = -1.0f);
+
+
 	/** 발사체를 풀로 되돌린다. 호출 전에 이미 비활성화(DeactivateForPool)된 상태여야 한다.
 	 *  AProjectile::ReturnToPool이 호출하므로 외부에서 직접 부를 일은 없다. */
 	void Release(AProjectile* Projectile);

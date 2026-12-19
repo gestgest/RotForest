@@ -497,7 +497,7 @@ void ACombatCharacter::ClearDamageReduction()
 void ACombatCharacter::AddSlow(const AActor* Source, float SpeedMultiplier)
 {
 	// 0 나누기 방지
-	SlowSources.Add(Source, FMath::Clamp(SpeedMultiplier, 0.05f, 1.f));
+	SlowSources.Add(Source, FMath::Clamp(SpeedMultiplier, 0.f, 1.f));
 	RefreshSlow();
 }
 
@@ -527,6 +527,7 @@ void ACombatCharacter::Stun(float Duration)
 	// Montage 멈춰
 	StopAnimMontage();
 }
+
 bool ACombatCharacter::TickStun(float DeltaTime)
 {
 	// 다 됐다면

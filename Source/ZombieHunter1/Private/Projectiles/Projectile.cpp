@@ -178,7 +178,11 @@ void AProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComp, AActor* O
 		UGameplayStatics::PlaySoundAtLocation(this, HitSound, GetActorLocation());
 	}
 
-	ReturnToPool();
+	// 관통샷이면 맞아도 반환되지 않는다.
+	if (!bPierce)
+	{
+		ReturnToPool();
+	}
 }
 
 void AProjectile::ActivateFromPool(int32 InDamage, float InSpeed, float InMaxRange, float InExplosionRadius, bool bInDrawDebug)

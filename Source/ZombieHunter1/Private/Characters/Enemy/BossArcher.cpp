@@ -3,17 +3,45 @@
 
 #include "Projectiles/Projectile.h"
 #include "Projectiles/ProjectilePoolSubsystem.h"
+#include "Projectiles/TrapZone.h"
+
+#include "Components/CapsuleComponent.h"
+#include "Components/DecalComponent.h"
 
 #include "AIController.h"
 #include "Animation/AnimInstance.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 
 ABossArcher::ABossArcher()
 {
 	AttackRange = 1200.f;
 	PatternInterval = 0.6f;
+
+	// 가중치 기본값 => None = 평타 유지
+	Weights.Add(EBossArcherPattern::None, 6.0f);
+	Weights.Add(EBossArcherPattern::Rain, 1.0f);
+	Weights.Add(EBossArcherPattern::Pierce, 1.0f);
+	Weights.Add(EBossArcherPattern::Trap, 1.0f);
+
+	PierceDecal = CreateDefaultSubobject<UDecalComponent>(TEXT("PierceDecal"));
+	PierceDecal->SetupAttachment(RootComponent);
+	PierceDecal->SetUsingAbsoluteLocation(true);
+	PierceDecal->SetUsingAbsoluteRotation(true);
+	PierceDecal->SetUsingAbsoluteScale(true);
+	PierceDecal->SetVisibility(false);
 }
+
+
+void ABossArcher::BeginPlay()
+{
+	Super::BeginPlay();
+
+	PierceDecal->DecalSize = FVector(100.f, PierceWidth * 0.5f, PierceRange * 0.5f);
+	PierceDecal->MarkRenderStateDirty(); // 다시 랜더링 갱신
+}
+
 
 // 
 void ABossArcher::DecidePattern(float DeltaTime)
@@ -197,11 +225,50 @@ void ABossArcher::SetStep(EBossArcherStep NewStep)
 	}
 }
 
-
-
 EBossArcherPattern ABossArcher::PickPattern() const
 {
 	// 피어싱, 덫은 2페이즈만
+	float Total = 0.f;
+	for (const TPair<EBossArcherPattern, float>& Weight : Weights)
+	{
+		if (CanPick(Weight.Key))
+		{
+			Total += Weight.Value;
+		}
+	}
+	if (Total <= 0.f)
+	{
+		return EBossArcherPattern::None;
+	}
+
+	float Roll = FMath::FRandRange(0.f, Total);
+
+	for (const TPair<EBossArcherPattern, float>& Weight : Weights)
+	{
+		if (!CanPick(Weight.Key))
+		{
+			continue;
+		}
+
+		Roll -= Weight.Value;
+		if (Roll < 0.f)
+		{
+			return Weight.Key;
+		}
+	}
+	return EBossArcherPattern::None;
+
+}
+void ABossArcher::FinishPattern(float Recover)
+{
+	CurrentRecoverTime = Recover;
+	SetStep(EBossArcherStep::Recover);
+}
+
+// 피어싱, 덫은 2페이지
+bool ABossArcher::CanPick(EBossArcherPattern Pattern) const
+{
+	return bPhase2 || (Pattern != EBossArcherPattern::Pierce && Pattern != EBossArcherPattern::Trap);
 }
 
 // [동작] => 다음 단계에서 채움

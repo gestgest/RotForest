@@ -78,6 +78,23 @@ AProjectile* UProjectilePoolSubsystem::Fire(TSubclassOf<AProjectile> ProjectileC
 	return Projectile;
 }
 
+AProjectile* UProjectilePoolSubsystem::FireAt(TSubclassOf<AProjectile> ProjectileClass, APawn* Shooter, const FVector& Location, const FVector& Dir,
+	float Speed, int32 Damage, float MaxRange, bool bDebug, float ExplosionRadius)
+{
+	if (!ProjectileClass || !Shooter)
+	{
+		return nullptr;
+	}
+	AProjectile* Projectile = Acquire(ProjectileClass, Location, Dir.Rotation(), Shooter, Shooter);
+
+	if (Projectile)
+	{
+		Projectile->ActivateFromPool(Damage, Speed, MaxRange, ExplosionRadius, bDebug);
+	}
+	return Projectile;
+}
+
+
 void UProjectilePoolSubsystem::Release(AProjectile* Projectile)
 {
 	if (!IsValid(Projectile))
